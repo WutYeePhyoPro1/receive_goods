@@ -48,6 +48,11 @@ $app = require_once __DIR__.'/../bootstrap/app.php';
 
 $kernel = $app->make(Kernel::class);
 
+// $response = $kernel->handle(
+//     $request = Request::capture()
+// )->send();
+
+// Start Request Logs
 $request = Request::capture();
 
 $start = microtime(true);
@@ -67,5 +72,6 @@ $duration = microtime(true) - $start;
 ]);
 
 $response->send();
+// End Request Logs
 
 $kernel->terminate($request, $response);
