@@ -60,7 +60,7 @@ class BarcodeLabelTemplateController extends Controller
             'layout.elements' => ['required', 'array', 'min:1', 'max:100'],
             'layout.elements.*' => [
                 'required',
-                'array:id,type,text,x,y,width,height,align,verticalAlign,fontSize,fontWeight,fixedSize',
+                'array:id,type,text,x,y,width,height,align,verticalAlign,fontFamily,fontSize,fontWeight,fixedSize',
             ],
             'layout.elements.*.id' => ['required', 'string', 'max:100'],
             'layout.elements.*.type' => [
@@ -74,6 +74,7 @@ class BarcodeLabelTemplateController extends Controller
             'layout.elements.*.height' => ['required', 'numeric', 'gt:0', 'lte:100'],
             'layout.elements.*.align' => ['sometimes', Rule::in(['left', 'center', 'right'])],
             'layout.elements.*.verticalAlign' => ['sometimes', Rule::in(['top', 'center', 'bottom'])],
+            'layout.elements.*.fontFamily' => ['sometimes', 'string', Rule::in(array_keys(BarcodeLabelTemplate::FONT_FAMILIES))],
             'layout.elements.*.fontSize' => ['sometimes', 'numeric', 'between:1,72'],
             'layout.elements.*.fontWeight' => ['sometimes', Rule::in([300, 400, 500, 600, 700, 800, 900])],
             'layout.elements.*.fixedSize' => ['sometimes', 'boolean'],

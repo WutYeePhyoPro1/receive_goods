@@ -229,6 +229,7 @@
                                             default => $element['text'],
                                         };
                                         $fontSize = number_format($fontSizeValue, 2, '.', '');
+                                        $fontFamily = \App\Models\BarcodeLabelTemplate::FONT_FAMILIES[$element['fontFamily'] ?? ''] ?? null;
                                         $verticalAlign = match ($element['verticalAlign'] ?? 'top') {
                                             'center' => 'center',
                                             'bottom' => 'flex-end',
@@ -238,7 +239,8 @@
                                             $style .
                                             "display:flex;flex-direction:column;justify-content:{$verticalAlign};" .
                                             "font-size:{$fontSize}pt;text-align:{$element['align']};" .
-                                            "font-weight:{$element['fontWeight']};";
+                                            "font-weight:{$element['fontWeight']};" .
+                                            ($fontFamily ? "font-family:{$fontFamily};" : '');
                                     @endphp
                                     <div class="element text-element" style="{{ $textStyle }}"
                                         data-fit-font="{{ $fontSize }}"><span>{{ $text }}</span></div>

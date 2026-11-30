@@ -512,7 +512,7 @@
                     </label>
                 </div>
                 <p class="panel-hint">Element positions and widths scale proportionally with the label dimensions.</p>
-                <p class="canvas-toolbar">10% placement grid with center guides. Select an item to edit it; drag to reposition.</p>
+                <p class="canvas-toolbar">Select an element, then drag it or use the arrow keys to move it.</p>
                 <div class="canvas-wrap">
                     <div class="label-canvas" id="label-canvas" aria-label="Barcode label canvas">
                         <div class="canvas-empty" id="canvas-empty">Drop elements here</div>
@@ -549,6 +549,7 @@
             const deleteTemplateButton = document.getElementById('delete-shared-template');
             const templatesUrl = templateLibrary.dataset.templatesUrl;
             const templateSize = { width: 70, height: 42 };
+            const barcodeBarWidthReduction = 0.25;
             const labels = {
                 productName: 'Product name',
                 barcode: 'Barcode (Code 128)',
@@ -559,6 +560,7 @@
                 rectangle: 'Rectangle',
             };
             const textTypes = ['productName', 'barcodeValue', 'date', 'time', 'text'];
+            const fontFamilies = @json(\App\Models\BarcodeLabelTemplate::FONT_FAMILIES);
             const defaults = {
                 productName: {
                     text: 'Product Name',
@@ -734,6 +736,8 @@
                     if (element.type === 'barcode') {
                         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
                         svg.setAttribute('preserveAspectRatio', 'none');
+                        // Preserve fractional bar edges when the SVG is scaled down.
+                        svg.setAttribute('shape-rendering', 'geometricPrecision');
                         node.appendChild(svg);
                         try {
                             if (typeof window.JsBarcode !== 'function') throw new Error(
@@ -744,6 +748,13 @@
                                 height: 54,
                                 width: 1,
                                 margin: 2
+                            });
+                            // Trim each edge equally so the bars keep their original centers.
+                            svg.querySelectorAll('g > rect').forEach(bar => {
+                                const x = Number(bar.getAttribute('x'));
+                                const width = Number(bar.getAttribute('width'));
+                                bar.setAttribute('x', x + barcodeBarWidthReduction / 2);
+                                bar.setAttribute('width', width - barcodeBarWidthReduction);
                             });
                         } catch (error) {
                             const message = document.createElement('span');
@@ -766,6 +777,7 @@
                             center: 'center',
                             bottom: 'flex-end',
                         }[element.verticalAlign || 'top'];
+                        node.style.fontFamily = fontFamilies[element.fontFamily] || '';
                         node.style.fontSize = `${element.fontSize * (96 / 72) *
                             (canvas.clientHeight / (templateSize.height * 96 / 25.4))}px`;
                         node.style.lineHeight = '1.15';
@@ -932,6 +944,28 @@
                     });
                     properties.append(verticalAlignmentLabel, verticalAlignmentInput);
 
+                    const fontFamilyLabel = document.createElement('label');
+                    fontFamilyLabel.className = 'property-label';
+                    fontFamilyLabel.htmlFor = 'selected-element-font-family';
+                    fontFamilyLabel.textContent = 'Font family';
+                    const fontFamilyInput = document.createElement('select');
+                    fontFamilyInput.className = 'property-input';
+                    fontFamilyInput.id = 'selected-element-font-family';
+                    fontFamilyInput.add(new Option('Default', ''));
+                    Object.keys(fontFamilies).forEach(family => {
+                        fontFamilyInput.add(new Option(family, family));
+                    });
+                    fontFamilyInput.value = Object.hasOwn(fontFamilies, element.fontFamily) ? element.fontFamily : '';
+                    fontFamilyInput.addEventListener('change', () => {
+                        if (fontFamilyInput.value) {
+                            element.fontFamily = fontFamilyInput.value;
+                        } else {
+                            delete element.fontFamily;
+                        }
+                        renderCanvas();
+                    });
+                    properties.append(fontFamilyLabel, fontFamilyInput);
+
                     const fontSizeLabel = document.createElement('label');
                     fontSizeLabel.className = 'property-label';
                     fontSizeLabel.htmlFor = 'selected-element-font-size';
@@ -1050,20 +1084,20 @@
                 });
             });
 
+            function positionElement(element, node, x, y) {
+                const maxX = Math.max(0, 100 - element.width);
+                const maxY = Math.max(0, 100 - element.height);
+                element.x = Math.max(0, Math.min(maxX, x));
+                element.y = Math.max(0, Math.min(maxY, y));
+                node.style.left = `${element.x}%`;
+                node.style.top = `${element.y}%`;
+            }
+
             function moveElement(drag, clientX, clientY) {
                 const bounds = canvas.getBoundingClientRect();
-                const maxX = Math.max(0, 100 - drag.element.width);
-                const maxY = Math.max(0, 100 - drag.element.height);
-                drag.element.x = Math.max(0, Math.min(
-                    maxX,
-                    drag.startLeft + ((clientX - drag.startX) / bounds.width) * 100
-                ));
-                drag.element.y = Math.max(0, Math.min(
-                    maxY,
-                    drag.startTop + ((clientY - drag.startY) / bounds.height) * 100
-                ));
-                drag.node.style.left = `${drag.element.x}%`;
-                drag.node.style.top = `${drag.element.y}%`;
+                const x = drag.startLeft + ((clientX - drag.startX) / bounds.width) * 100;
+                const y = drag.startTop + ((clientY - drag.startY) / bounds.height) * 100;
+                positionElement(drag.element, drag.node, x, y);
             }
 
             canvas.addEventListener('pointerdown', event => {
@@ -1088,8 +1122,8 @@
                     node,
                     startX: event.clientX,
                     startY: event.clientY,
-                    startLeft: element.x,
-                    startTop: element.y,
+                    startLeft: Number(element.x),
+                    startTop: Number(element.y),
                     lastX: event.clientX,
                     lastY: event.clientY,
                 };
@@ -1384,7 +1418,7 @@
                         .canvas-element { position: absolute; min-width: 0; min-height: 0; padding: 0; overflow: hidden; border: 0; color: #000; font-family: Arial, sans-serif; line-height: 1.15; overflow-wrap: anywhere; }
                         .canvas-element[data-type="rectangle"] { border: 1px solid #000; background: transparent; }
                         .canvas-element[data-type="barcode"] { background: #fff; }
-                        .canvas-element[data-type="barcode"] svg { display: block; width: 100%; height: 100%; overflow: visible; shape-rendering: crispEdges; }
+                        .canvas-element[data-type="barcode"] svg { display: block; width: 100%; height: 100%; overflow: visible; }
                         .canvas-element[data-type="barcodeValue"] { text-align: center; font-family: monospace; letter-spacing: .25mm; }
                     </style></head><body></body></html>`);
                 printDocument.close();
@@ -1441,13 +1475,34 @@
             }
 
             document.getElementById('print-label').addEventListener('click', printLabel);
+            const arrowOffsets = new Map([
+                ['ArrowLeft', [-1, 0]],
+                ['ArrowRight', [1, 0]],
+                ['ArrowUp', [0, -1]],
+                ['ArrowDown', [0, 1]],
+            ]);
+
             document.addEventListener('keydown', event => {
-                if ((event.key === 'Delete' || event.key === 'Backspace') && selectedId && !['INPUT',
-                        'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+                const focused = document.activeElement;
+                if (!selectedId || event.defaultPrevented || focused?.isContentEditable ||
+                    focused?.closest('input, textarea, select')) return;
+
+                if (event.key === 'Delete' || event.key === 'Backspace') {
                     elements = elements.filter(item => item.id !== selectedId);
                     selectedId = null;
                     render();
+                    return;
                 }
+
+                const offset = arrowOffsets.get(event.key);
+                if (!offset || event.altKey || event.ctrlKey || event.metaKey || activeDrag) return;
+
+                const element = elements.find(item => item.id === selectedId);
+                const node = canvas.querySelector('.canvas-element.is-selected');
+                if (!element || !node) return;
+
+                event.preventDefault();
+                positionElement(element, node, Number(element.x) + offset[0], Number(element.y) + offset[1]);
             });
 
             Object.keys(defaults).filter(type => type !== 'rectangle').forEach(type => elements.push({
