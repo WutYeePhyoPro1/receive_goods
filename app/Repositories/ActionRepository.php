@@ -160,7 +160,7 @@ Class ActionRepository implements ActionRepositoryInterface
 
     public function sync_doc($purchase_orders,$data){
         // dd($data);
-        Log::info($data);
+        Log::info(['sync_doc' =>$data]);
         $id = $data->id;
         $purchaseno = $data->purchaseno;
 

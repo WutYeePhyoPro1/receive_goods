@@ -557,13 +557,33 @@ class ActionController extends Controller
 
         $po_document = Document::where('document_no',$purchaseno)
                                 ->where('received_goods_id',$id)->first();
-        $isPoFetched = $po_document->purchase_order_items()->whereNotNull('listno')->exists(); // PO Document မှလိုအပ်သော  dataများကိုဆွဲယူပြီးပြီလား။
-        $hasPOEmployee = $po_document->employeecode; 
-        if(!$isPoFetched || !$hasPOEmployee) {          
-            // $purchase_orders = getPODocument($purchaseno);
-            if ($purchase_orders) {
-                $this->repository->sync_doc($purchase_orders, $request);
+
+        // $isPoFetched = $po_document->purchase_order_items()->whereNotNull('listno')->exists(); // PO Document မှလိုအပ်သော  dataများကိုဆွဲယူပြီးပြီလား။
+        // $hasPOEmployee = $po_document->employeecode; 
+        // info(['ispofetched' =>$isPoFetched,'haspoemployee' =>$hasPOEmployee]);
+        // if(!$isPoFetched || !$hasPOEmployee) {          
+        //     // $purchase_orders = getPODocument($purchaseno);
+        //     if ($purchase_orders) {
+        //         $this->repository->sync_doc($purchase_orders, $request);
+        //     }
+        // }
+        $poItems = $po_document->purchase_order_items()
+            ->whereNotNull('listno')
+            ->get(['bar_code', 'listno']);
+
+        $hasMissingItems = collect($purchase_orders)->contains(
+            function ($po) use ($poItems) {
+                return !$poItems->contains(function ($item) use ($po) {
+                    return (string) $item->bar_code === (string) $po->productcode
+                        && (string) $item->listno === (string) $po->listno;
+                });
             }
+        );
+
+        $hasPOEmployee = $po_document->employeecode;
+
+        if ($purchase_orders && ($hasMissingItems || !$hasPOEmployee)) {
+            $this->repository->sync_doc($purchase_orders, $request);
         }
 
         if ($purchase_orders) {
