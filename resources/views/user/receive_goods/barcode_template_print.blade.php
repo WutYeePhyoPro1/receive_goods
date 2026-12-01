@@ -75,6 +75,12 @@
             overflow: visible;
         }
 
+        .label-cell.bar-31-first-label,
+        .label-cell.bar-31-second-label,
+        .label-cell.bar-31-third-label {
+            overflow: visible;
+        }
+
         .template-layout {
             position: relative;
             width: {{ $labelWidthCss }}mm;
@@ -107,6 +113,18 @@
 
         .bar-21-third-column-label .template-layout {
             transform: translate(-2mm, -1mm);
+        }
+
+        .bar-31-first-label .template-layout {
+            transform: translateX(2.5mm);
+        }
+
+        .bar-31-second-label .template-layout {
+            transform: translateX(0.5mm);
+        }
+
+        .bar-31-third-label .template-layout {
+            transform: translateX(-2mm);
         }
 
         .bar-11-first-label .element:not(.rectangle-element) {
@@ -173,7 +191,20 @@
         <div class="label-sheet {{ $sheetIndex === ceil($quantity / $labelsPerSheet) - 1 ? 'last' : '' }}">
             @for ($slotIndex = 0; $slotIndex < $labelsPerSheet; $slotIndex++)
                 @if ($sheetIndex * $labelsPerSheet + $slotIndex < $quantity)
-            <div class="label-cell {{ $template->name === 'Bar 1.1' ? 'bar-11-label' : '' }} {{ $template->name === 'Bar 1.1' && $slotIndex === 0 ? 'bar-11-first-label' : '' }} {{ $template->name === 'Bar 1.1' && $slotIndex === 1 ? 'bar-11-second-label' : '' }} {{ $template->name === 'Bar 1.1' && $slotIndex === 2 ? 'bar-11-third-label' : '' }} {{ $template->name === 'Bar 2.1' ? 'bar-21-label' : '' }} {{ $template->name === 'Bar 2.1' && in_array($slotIndex, [0, 3], true) ? 'bar-21-first-column-label' : '' }} {{ $template->name === 'Bar 2.1' && in_array($slotIndex, [1, 4], true) ? 'bar-21-second-column-label' : '' }} {{ $template->name === 'Bar 2.1' && in_array($slotIndex, [2, 5], true) ? 'bar-21-third-column-label' : '' }}">
+                    <div @class([
+                        'label-cell',
+                        'bar-11-label' => $template->name === 'Bar 1.1',
+                        'bar-11-first-label' => $template->name === 'Bar 1.1' && $slotIndex === 0,
+                        'bar-11-second-label' => $template->name === 'Bar 1.1' && $slotIndex === 1,
+                        'bar-11-third-label' => $template->name === 'Bar 1.1' && $slotIndex === 2,
+                        'bar-21-label' => $template->name === 'Bar 2.1',
+                        'bar-21-first-column-label' => $template->name === 'Bar 2.1' && in_array($slotIndex, [0, 3], true),
+                        'bar-21-second-column-label' => $template->name === 'Bar 2.1' && in_array($slotIndex, [1, 4], true),
+                        'bar-21-third-column-label' => $template->name === 'Bar 2.1' && in_array($slotIndex, [2, 5], true),
+                        'bar-31-first-label' => $template->name === 'Bar 3.1' && $slotIndex === 0,
+                        'bar-31-second-label' => $template->name === 'Bar 3.1' && $slotIndex === 1,
+                        'bar-31-third-label' => $template->name === 'Bar 3.1' && $slotIndex === 2,
+                    ])>
                         <div class="template-layout">
                             @foreach ($template->layout['elements'] as $element)
                                 @php
