@@ -4,24 +4,18 @@
 <head>
     <meta charset="utf-8">
     @php
-        $sheetWidth = 112.0;
-        $labelWidth = (float) $template->layout['width'];
-        $labelHeight = (float) $template->layout['height'];
-        $rowsPerSheet = $labelHeight <= 12.5 ? 2 : 1;
-        $labelsPerSheet = 3 * $rowsPerSheet;
-        $verticalSpace = 28 - $labelHeight * $rowsPerSheet;
-        $verticalMarginTop = $verticalSpace / 2;
-        $verticalMarginBottom = $verticalSpace / 2;
-        $sheetHeight = 28.0;
-        $labelWidthCss = number_format($labelWidth, 3, '.', '');
-        $labelHeightCss = number_format($labelHeight, 3, '.', '');
-        $rowsPerSheetCss = $rowsPerSheet;
-        $sheetWidthCss = number_format($sheetWidth, 3, '.', '');
-        $sheetHeightCss = number_format($sheetHeight, 3, '.', '');
+        $sheetWidth = '4.4in';
+        $sheetHeight = '1.1in';
+        $columnsPerSheet = 3;
+        $fullLabelHeight = 25;
+        $rowsPerSheet = (float) $template->layout['height'] <= $fullLabelHeight / 2 ? 2 : 1;
+        $labelHeight = $fullLabelHeight / $rowsPerSheet;
+        $labelsPerSheet = $columnsPerSheet * $rowsPerSheet;
+        $sheetCount = (int) ceil($quantity / $labelsPerSheet);
     @endphp
     <style>
         @page {
-            size: {{ $sheetWidthCss }}mm {{ $sheetHeightCss }}mm;
+            size: {{ $sheetWidth }} {{ $sheetHeight }};
             margin: 0;
         }
 
@@ -42,13 +36,13 @@
 
         .label-sheet {
             display: grid;
-            grid-template-columns: repeat(3, {{ $labelWidthCss }}mm);
-            grid-template-rows: repeat({{ $rowsPerSheetCss }}, {{ $labelHeightCss }}mm);
-            column-gap: 4mm;
-            justify-content: space-between;
-            padding: {{ number_format($verticalMarginTop, 3, '.', '') }}mm 0 {{ number_format($verticalMarginBottom, 3, '.', '') }}mm;
-            width: {{ $sheetWidthCss }}mm;
-            height: {{ $sheetHeightCss }}mm;
+            grid-template-columns: repeat({{ $columnsPerSheet }}, 34mm);
+            grid-template-rows: repeat({{ $rowsPerSheet }}, {{ $labelHeight }}mm);
+            column-gap: 2mm;
+            place-content: start center;
+            padding-top: 0.5mm;
+            width: {{ $sheetWidth }};
+            height: {{ $sheetHeight }};
             overflow: hidden;
             page-break-after: always;
         }
@@ -59,80 +53,15 @@
 
         .label-cell {
             position: relative;
-            width: {{ $labelWidthCss }}mm;
-            height: {{ $labelHeightCss }}mm;
-            min-width: 0;
-            min-height: 0;
-            box-sizing: border-box;
             overflow: hidden;
         }
 
-        .label-cell.bar-21-label {
-            overflow: visible;
+        .label-sheet > .label-cell:nth-child({{ $columnsPerSheet }}n) {
+            left: 1mm;
         }
 
-        .label-cell.bar-11-label {
-            overflow: visible;
-        }
-
-        .label-cell.bar-31-first-label,
-        .label-cell.bar-31-second-label,
-        .label-cell.bar-31-third-label {
-            overflow: visible;
-        }
-
-        .template-layout {
-            position: relative;
-            width: {{ $labelWidthCss }}mm;
-            height: {{ $labelHeightCss }}mm;
-        }
-
-        .bar-11-label .template-layout {
-            transform: translateY(-1mm);
-        }
-
-        .bar-11-second-label .template-layout {
-            transform: translate(1mm, -1mm);
-        }
-
-        .bar-11-third-label .template-layout {
-            transform: translate(-2mm, -1mm);
-        }
-
-        .bar-21-label .template-layout {
-            transform: translateY(-1mm);
-        }
-
-        .bar-21-first-column-label .template-layout {
-            transform: translate(3mm, -1mm);
-        }
-
-        .bar-21-second-column-label .template-layout {
-            transform: translate(1mm, -1mm);
-        }
-
-        .bar-21-third-column-label .template-layout {
-            transform: translate(-2mm, -1mm);
-        }
-
-        .bar-31-first-label .template-layout {
-            transform: translateX(2.5mm);
-        }
-
-        .bar-31-second-label .template-layout {
+        .label-sheet > .label-cell:nth-child({{ $columnsPerSheet }}n + 2) > .element {
             transform: translateX(0.5mm);
-        }
-
-        .bar-31-third-label .template-layout {
-            transform: translateX(-2mm);
-        }
-
-        .bar-11-first-label .element:not(.rectangle-element) {
-            transform: translateX(3mm);
-        }
-
-        .bar-11-first-label .rectangle-element {
-            transform: translateX(3mm);
         }
 
         .element {
@@ -187,99 +116,50 @@
 </head>
 
 <body>
-    @for ($sheetIndex = 0; $sheetIndex < ceil($quantity / $labelsPerSheet); $sheetIndex++)
-        <div class="label-sheet {{ $sheetIndex === ceil($quantity / $labelsPerSheet) - 1 ? 'last' : '' }}">
-            @for ($slotIndex = 0; $slotIndex < $labelsPerSheet; $slotIndex++)
-                @if ($sheetIndex * $labelsPerSheet + $slotIndex < $quantity)
-                    <div @class([
-                        'label-cell',
-                        'bar-11-label' => $template->name === 'Bar 1.1',
-                        'bar-11-first-label' => $template->name === 'Bar 1.1' && $slotIndex === 0,
-                        'bar-11-second-label' => $template->name === 'Bar 1.1' && $slotIndex === 1,
-                        'bar-11-third-label' => $template->name === 'Bar 1.1' && $slotIndex === 2,
-                        'bar-21-label' => $template->name === 'Bar 2.1',
-                        'bar-21-first-column-label' => $template->name === 'Bar 2.1' && in_array($slotIndex, [0, 3], true),
-                        'bar-21-second-column-label' => $template->name === 'Bar 2.1' && in_array($slotIndex, [1, 4], true),
-                        'bar-21-third-column-label' => $template->name === 'Bar 2.1' && in_array($slotIndex, [2, 5], true),
-                        'bar-31-first-label' => $template->name === 'Bar 3.1' && $slotIndex === 0,
-                        'bar-31-second-label' => $template->name === 'Bar 3.1' && $slotIndex === 1,
-                        'bar-31-third-label' => $template->name === 'Bar 3.1' && $slotIndex === 2,
-                    ])>
-                        <div class="template-layout">
-                            @foreach ($template->layout['elements'] as $element)
-                                @php
-                                    $elementX = (float) $element['x'];
-                                    $elementWidth = (float) $element['width'];
-                                    $elementY = (float) $element['y'];
-                                    $elementHeight = (float) $element['height'];
-                                    $fontSizeValue = (float) ($element['fontSize'] ?? 0);
-                                    $left = number_format(
-                                        $labelWidth * $elementX / 100,
-                                        3,
-                                        '.',
-                                        '',
-                                    );
-                                    $top = number_format($elementY, 3, '.', '');
-                                    $width = number_format($elementWidth, 3, '.', '');
-                                    $height = number_format($elementHeight, 3, '.', '');
-                                    $style = "left:{$left}mm;top:{$top}%;width:{$width}%;height:{$height}%;";
-                                @endphp
-                                @if ($element['type'] === 'barcode')
-                                    @php
-                                        $barcodeTop = number_format(
-                                            ($labelHeight * (float) $element['y']) / 100,
-                                            3,
-                                            '.',
-                                            '',
-                                        );
-                                        $barcodeWidth = number_format(
-                                            ($labelWidth * (float) $element['width']) / 100,
-                                            3,
-                                            '.',
-                                            '',
-                                        );
-                                        $barcodeHeight = number_format(
-                                            ($labelHeight * (float) $element['height']) / 100,
-                                            3,
-                                            '.',
-                                            '',
-                                        );
-                                    @endphp
-                                    <div class="element barcode-element"
-                                        style="left: {{ $left }}mm; top: {{ $barcodeTop }}mm; width: {{ $barcodeWidth }}mm; height: {{ $barcodeHeight }}mm; padding: 0;">
-                                        {!! $barcodeHtml !!}</div>
-                                @elseif ($element['type'] === 'rectangle')
-                                    <div class="element rectangle-element" style="{{ $style }}"></div>
-                                @else
-                                    @php
-                                        $text = match ($element['type']) {
-                                            'productName' => $product->supplier_name,
-                                            'barcodeValue' => $product->bar_code,
-                                            'date' => $printedAt->format('d/m/Y'),
-                                            'time' => $printedAt->format('h:i A'),
-                                            default => $element['text'],
-                                        };
-                                        $fontSize = number_format($fontSizeValue, 2, '.', '');
-                                        $fontFamily = \App\Models\BarcodeLabelTemplate::FONT_FAMILIES[$element['fontFamily'] ?? ''] ?? null;
-                                        $verticalAlign = match ($element['verticalAlign'] ?? 'top') {
-                                            'center' => 'center',
-                                            'bottom' => 'flex-end',
-                                            default => 'flex-start',
-                                        };
-                                        $textStyle =
-                                            $style .
-                                            "display:flex;flex-direction:column;justify-content:{$verticalAlign};" .
-                                            "font-size:{$fontSize}pt;text-align:{$element['align']};" .
-                                            "font-weight:{$element['fontWeight']};" .
-                                            ($fontFamily ? "font-family:{$fontFamily};" : '');
-                                    @endphp
-                                    <div class="element text-element" style="{{ $textStyle }}"
-                                        data-fit-font="{{ $fontSize }}"><span>{{ $text }}</span></div>
-                                @endif
-                            @endforeach
-                        </div>
-                    </div>
-                @endif
+    @for ($sheetIndex = 0; $sheetIndex < $sheetCount; $sheetIndex++)
+        <div class="label-sheet {{ $sheetIndex === $sheetCount - 1 ? 'last' : '' }}">
+            @for ($slotIndex = 0; $slotIndex < min($labelsPerSheet, $quantity - $sheetIndex * $labelsPerSheet); $slotIndex++)
+                <div class="label-cell">
+                    @foreach ($template->layout['elements'] as $element)
+                        @php
+                            $left = number_format((float) $element['x'], 3, '.', '');
+                            $top = number_format((float) $element['y'], 3, '.', '');
+                            $width = number_format((float) $element['width'], 3, '.', '');
+                            $height = number_format((float) $element['height'], 3, '.', '');
+                            $style = "left:{$left}%;top:{$top}%;width:{$width}%;height:{$height}%;";
+                        @endphp
+                        @if ($element['type'] === 'barcode')
+                            <div class="element barcode-element" style="{{ $style }}">{!! $barcodeHtml !!}</div>
+                        @elseif ($element['type'] === 'rectangle')
+                            <div class="element rectangle-element" style="{{ $style }}"></div>
+                        @else
+                            @php
+                                $text = match ($element['type']) {
+                                    'productName' => $product->supplier_name,
+                                    'barcodeValue' => $product->bar_code,
+                                    'date' => $printedAt->format('d/m/Y'),
+                                    'time' => $printedAt->format('h:i A'),
+                                    default => $element['text'],
+                                };
+                                $fontSize = number_format((float) ($element['fontSize'] ?? 0), 2, '.', '');
+                                $fontFamily = \App\Models\BarcodeLabelTemplate::FONT_FAMILIES[$element['fontFamily'] ?? ''] ?? null;
+                                $verticalAlign = match ($element['verticalAlign'] ?? 'top') {
+                                    'center' => 'center',
+                                    'bottom' => 'flex-end',
+                                    default => 'flex-start',
+                                };
+                                $textStyle =
+                                    $style .
+                                    "display:flex;flex-direction:column;justify-content:{$verticalAlign};" .
+                                    "font-size:{$fontSize}pt;text-align:{$element['align']};" .
+                                    "font-weight:{$element['fontWeight']};" .
+                                    ($fontFamily ? "font-family:{$fontFamily};" : '');
+                            @endphp
+                            <div class="element text-element" style="{{ $textStyle }}"
+                                data-fit-font="{{ $fontSize }}"><span>{{ $text }}</span></div>
+                        @endif
+                    @endforeach
+                </div>
             @endfor
         </div>
     @endfor
