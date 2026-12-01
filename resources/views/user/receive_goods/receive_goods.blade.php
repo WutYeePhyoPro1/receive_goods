@@ -1029,9 +1029,11 @@
                         <Select class="w-full border border-slate-300 py-3 ps-2 bg-white rounded-lg appearance-none"
                             id="bar_type"
                             data-templates-url="{{ route('barcode.templates.index') }}">
+                            {{--
                             <option value="1">Bar 1</option>
                             <option value="2">Bar 2</option>
                             <option value="3">Bar 3</option>
+                            --}}
                         </Select>
                         <small id="barcode_template_status" class="mt-1 block text-slate-500" aria-live="polite"></small>
                         <Select class="w-full border border-slate-300 py-3 ps-2 bg-white rounded-lg appearance-none mt-2"
@@ -1042,8 +1044,8 @@
                         </Select>
                         <select id="barcode_print_mode"
                             class="w-full border border-slate-300 py-3 ps-2 bg-white rounded-lg appearance-none mt-2">
-                            <option value="browser">Browser Print (Fallback)</option>
-                            <option value="direct">QZ Direct Print (Clear Barcode)</option>
+                            <option value="browser">Browser Print</option>
+                            {{-- <option value="direct">QZ Direct Print (Clear Barcode)</option> --}}
                         </select>
                         <div id="qz_printer_settings" class="hidden mt-2 rounded-lg border border-slate-300 bg-white p-2">
                             <div class="mb-2 flex gap-2">
@@ -1070,8 +1072,8 @@
                         <input type="number" id="print_count"
                             class="appearance-none w-full border-2 border-slate-300 rounded-lg min-h-12 mt-4 ps-2 focus:outline-none focus:border-sky-200 focus:border-3"
                             placeholder="500 ထက်မပိုပါနဲ့">
-                        <button type="button" id="final_print"
-                            class="bg-emerald-400 font-semibold text-slate-600 px-6 py-1 rounded-md duration-500 float-end mt-2 hover:bg-emerald-600 hover:text-white ">Print</button>
+                        <button type="button" id="final_print" disabled
+                            class="bg-emerald-400 font-semibold text-slate-600 px-6 py-1 rounded-md duration-500 float-end mt-2 hover:bg-emerald-600 hover:text-white disabled:opacity-50">Print</button>
                     </div>
                 </div>
             </div>
@@ -2081,6 +2083,7 @@
                 }
 
                 if ($status === 'view' || !$finish) {
+                    const sharedTemplateNames = new Set(['Bar 1.1', 'Bar 2.1', 'Bar 3.1']);
                     let barcodeTemplatesLoaded = false;
                     let barcodeTemplatesLoading = false;
                     let barcodeTemplatesFailed = false;
@@ -2104,13 +2107,15 @@
                             group.label = 'Shared Templates';
                             group.dataset.templateOptions = 'true';
                             (result.data || []).forEach((template) => {
+                                if (!sharedTemplateNames.has(template.name)) return;
+
                                 const option = document.createElement('option');
                                 option.value = `template:${template.id}`;
                                 option.textContent = template.name;
                                 option.dataset.templateOption = 'true';
                                 group.appendChild(option);
                             });
-                            select.appendChild(group);
+                            if (group.children.length) select.appendChild(group);
                             barcodeTemplatesLoaded = true;
                             barcodeTemplatesFailed = false;
                             updateBarcodeTemplateOptions();
@@ -2126,21 +2131,18 @@
 
                     function updateBarcodeTemplateOptions() {
                         const directMode = $('#barcode_print_mode').val() === 'direct';
-                        $('#bar_type option[data-template-option]').prop('disabled', directMode);
-                        const selectedType = String($('#bar_type').val() || '');
-                        const $status = $('#barcode_template_status');
-
-                        if (directMode && selectedType.startsWith('template:')) {
-                            $('#bar_type').val('1');
-                            $status.removeClass('text-rose-600').addClass('text-slate-500')
-                                .text('Shared templates are available with Browser Print only.');
-                            return;
+                        const $templateSelect = $('#bar_type');
+                        const $sharedTemplates = $templateSelect.find('option[data-template-option]');
+                        $sharedTemplates.prop('disabled', directMode);
+                        if (!$templateSelect.val()) {
+                            $templateSelect.val($templateSelect.find('option:enabled').first().val() ?? '');
                         }
+                        $('#final_print').prop('disabled', !$templateSelect.val());
+
+                        const $status = $('#barcode_template_status');
                         if (barcodeTemplatesFailed) return;
-                        const count = $('#bar_type option[data-template-option]').length;
                         $status.removeClass('text-rose-600').addClass('text-slate-500')
-                            .text(count ? 'Shared templates are available with Browser Print only.' :
-                                (barcodeTemplatesLoaded ? 'No shared templates are available.' : ''));
+                            .text(barcodeTemplatesLoaded && !$sharedTemplates.length ? 'No shared templates are available.' : '');
                     }
 
                     function showPrintModal(product, maxQty) {
@@ -2150,8 +2152,10 @@
                         $('#print_barcode_number').text(product.barcode || '');
                         $('#print_no').show();
                         $('#qz_server_host').val(window.receivedGoodsQz?.getServerHost() || '');
-                        const printMode = window.receivedGoodsQz?.getMode() || 'browser';
-                        $('#barcode_print_mode').val(printMode).trigger('change');
+                        const $printMode = $('#barcode_print_mode');
+                        if ($printMode.find('option[value="direct"]').length) {
+                            $printMode.val(window.receivedGoodsQz?.getMode() || 'browser').trigger('change');
+                        }
                         loadBarcodeTemplates();
                     }
 
@@ -2287,11 +2291,13 @@
                         $unit = product.unit;
                         $name = product.name;
                         $id = product.id;
-                        $type = String($('#bar_type').val());
+                        $type = $('#bar_type').val();
+                        if (!$type) return;
                         $reason = $('#reason').val();
                         if ($qty > 0 && $qty != '') {
                             const isTemplate = $type.startsWith('template:');
-                            if (isTemplate && $('#barcode_print_mode').val() === 'direct') {
+                            const directMode = $('#barcode_print_mode').val() === 'direct';
+                            if (isTemplate && directMode) {
                                 Swal.fire({
                                     icon: 'warning',
                                     title: 'Browser Print required',
@@ -2311,7 +2317,7 @@
 
                             console.log($name.length);
 
-                            if (window.receivedGoodsQz?.getMode() === 'direct') {
+                            if (directMode) {
                                 const $button = $('#final_print').prop('disabled', true).text('Printing...');
                                 try {
                                     await window.receivedGoodsQz.print({
