@@ -7,6 +7,9 @@
         $sheetWidth = '4.4in';
         $sheetHeight = '1.1in';
         $columnsPerSheet = 3;
+        $labelWidth = 34;
+        $columnGap = 2;
+        $gridWidth = $columnsPerSheet * $labelWidth + ($columnsPerSheet - 1) * $columnGap;
         $fullLabelHeight = 25;
         $rowsPerSheet = (float) $template->layout['height'] <= $fullLabelHeight / 2 ? 2 : 1;
         $labelHeight = $fullLabelHeight / $rowsPerSheet;
@@ -35,10 +38,11 @@
         }
 
         .label-sheet {
+            --right-column-shift: calc(({{ $sheetWidth }} - {{ $gridWidth }}mm) / 2);
             display: grid;
-            grid-template-columns: repeat({{ $columnsPerSheet }}, 34mm);
+            grid-template-columns: repeat({{ $columnsPerSheet }}, {{ $labelWidth }}mm);
             grid-template-rows: repeat({{ $rowsPerSheet }}, {{ $labelHeight }}mm);
-            column-gap: 2mm;
+            column-gap: {{ $columnGap }}mm;
             place-content: start center;
             padding-top: 0.5mm;
             width: {{ $sheetWidth }};
@@ -56,11 +60,21 @@
             overflow: hidden;
         }
 
-        .label-sheet > .label-cell:nth-child({{ $columnsPerSheet }}n) {
-            left: 1mm;
+        .label-artwork {
+            position: absolute;
+            inset: 0;
         }
 
-        .label-sheet > .label-cell:nth-child({{ $columnsPerSheet }}n + 2) > .element {
+        .label-sheet > .label-cell:nth-child({{ $columnsPerSheet }}n) {
+            left: var(--right-column-shift);
+        }
+
+        .label-sheet > .label-cell:nth-child({{ $columnsPerSheet }}n) > .label-artwork {
+            left: 0.5mm;
+            right: var(--right-column-shift);
+        }
+
+        .label-sheet > .label-cell:nth-child({{ $columnsPerSheet }}n + 2) .element {
             transform: translateX(0.5mm);
         }
 
@@ -120,45 +134,47 @@
         <div class="label-sheet {{ $sheetIndex === $sheetCount - 1 ? 'last' : '' }}">
             @for ($slotIndex = 0; $slotIndex < min($labelsPerSheet, $quantity - $sheetIndex * $labelsPerSheet); $slotIndex++)
                 <div class="label-cell">
-                    @foreach ($template->layout['elements'] as $element)
-                        @php
-                            $left = number_format((float) $element['x'], 3, '.', '');
-                            $top = number_format((float) $element['y'], 3, '.', '');
-                            $width = number_format((float) $element['width'], 3, '.', '');
-                            $height = number_format((float) $element['height'], 3, '.', '');
-                            $style = "left:{$left}%;top:{$top}%;width:{$width}%;height:{$height}%;";
-                        @endphp
-                        @if ($element['type'] === 'barcode')
-                            <div class="element barcode-element" style="{{ $style }}">{!! $barcodeHtml !!}</div>
-                        @elseif ($element['type'] === 'rectangle')
-                            <div class="element rectangle-element" style="{{ $style }}"></div>
-                        @else
+                    <div class="label-artwork">
+                        @foreach ($template->layout['elements'] as $element)
                             @php
-                                $text = match ($element['type']) {
-                                    'productName' => $product->supplier_name,
-                                    'barcodeValue' => $product->bar_code,
-                                    'date' => $printedAt->format('d/m/Y'),
-                                    'time' => $printedAt->format('h:i A'),
-                                    default => $element['text'],
-                                };
-                                $fontSize = number_format((float) ($element['fontSize'] ?? 0), 2, '.', '');
-                                $fontFamily = \App\Models\BarcodeLabelTemplate::FONT_FAMILIES[$element['fontFamily'] ?? ''] ?? null;
-                                $verticalAlign = match ($element['verticalAlign'] ?? 'top') {
-                                    'center' => 'center',
-                                    'bottom' => 'flex-end',
-                                    default => 'flex-start',
-                                };
-                                $textStyle =
-                                    $style .
-                                    "display:flex;flex-direction:column;justify-content:{$verticalAlign};" .
-                                    "font-size:{$fontSize}pt;text-align:{$element['align']};" .
-                                    "font-weight:{$element['fontWeight']};" .
-                                    ($fontFamily ? "font-family:{$fontFamily};" : '');
+                                $left = number_format((float) $element['x'], 3, '.', '');
+                                $top = number_format((float) $element['y'], 3, '.', '');
+                                $width = number_format((float) $element['width'], 3, '.', '');
+                                $height = number_format((float) $element['height'], 3, '.', '');
+                                $style = "left:{$left}%;top:{$top}%;width:{$width}%;height:{$height}%;";
                             @endphp
-                            <div class="element text-element" style="{{ $textStyle }}"
-                                data-fit-font="{{ $fontSize }}"><span>{{ $text }}</span></div>
-                        @endif
-                    @endforeach
+                            @if ($element['type'] === 'barcode')
+                                <div class="element barcode-element" style="{{ $style }}">{!! $barcodeHtml !!}</div>
+                            @elseif ($element['type'] === 'rectangle')
+                                <div class="element rectangle-element" style="{{ $style }}"></div>
+                            @else
+                                @php
+                                    $text = match ($element['type']) {
+                                        'productName' => $product->supplier_name,
+                                        'barcodeValue' => $product->bar_code,
+                                        'date' => $printedAt->format('d/m/Y'),
+                                        'time' => $printedAt->format('h:i A'),
+                                        default => $element['text'],
+                                    };
+                                    $fontSize = number_format((float) ($element['fontSize'] ?? 0), 2, '.', '');
+                                    $fontFamily = \App\Models\BarcodeLabelTemplate::FONT_FAMILIES[$element['fontFamily'] ?? ''] ?? null;
+                                    $verticalAlign = match ($element['verticalAlign'] ?? 'top') {
+                                        'center' => 'center',
+                                        'bottom' => 'flex-end',
+                                        default => 'flex-start',
+                                    };
+                                    $textStyle =
+                                        $style .
+                                        "display:flex;flex-direction:column;justify-content:{$verticalAlign};" .
+                                        "font-size:{$fontSize}pt;text-align:{$element['align']};" .
+                                        "font-weight:{$element['fontWeight']};" .
+                                        ($fontFamily ? "font-family:{$fontFamily};" : '');
+                                @endphp
+                                <div class="element text-element" style="{{ $textStyle }}"
+                                    data-fit-font="{{ $fontSize }}"><span>{{ $text }}</span></div>
+                            @endif
+                        @endforeach
+                    </div>
                 </div>
             @endfor
         </div>
