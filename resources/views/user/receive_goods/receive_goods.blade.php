@@ -2083,7 +2083,7 @@
                 }
 
                 if ($status === 'view' || !$finish) {
-                    const sharedTemplateNames = new Set(['Bar 1.1', 'Bar 2.1', 'Bar 3.1']);
+                    const legacyTemplateNames = new Set(['Bar 1', 'Bar 2', 'Bar 3']);
                     let barcodeTemplatesLoaded = false;
                     let barcodeTemplatesLoading = false;
                     let barcodeTemplatesFailed = false;
@@ -2107,7 +2107,7 @@
                             group.label = 'Shared Templates';
                             group.dataset.templateOptions = 'true';
                             (result.data || []).forEach((template) => {
-                                if (!sharedTemplateNames.has(template.name)) return;
+                                if (legacyTemplateNames.has(template.name)) return;
 
                                 const option = document.createElement('option');
                                 option.value = `template:${template.id}`;
