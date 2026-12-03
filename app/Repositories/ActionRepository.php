@@ -273,20 +273,22 @@ Class ActionRepository implements ActionRepositoryInterface
                 ]
             );
 
-            $vendor = Vendor::where('vendor_code',$vendor_code)->first();
+            $vendor = Vendor::where('vendor_code',$vendor_code)
+            ->where('vendor_name',$vendor_name)
+            ->first();
             if(!$vendor)
             {
                 $conn = DB::connection('master_product');
                 $ven_info = $conn->select("
                     select vendor_name,vendor_code,vendor_addr,vendor_conttel from configure.setap_vendor where
-                    vendor_name = ?
+                    vendor_code = ?
                 ",[
-                    $vendor_name
+                    $vendor_code
                 ]);
                 $ven_info = $ven_info[0];
-                // dd($ven_info);
-                Vendor::create([
+                Vendor::updateOrCreate([
                     'vendor_code'   => $ven_info->vendor_code,
+                ],[
                     'vendor_name'   => $ven_info->vendor_name,
                     'vendor_address'=> $ven_info->vendor_addr ?? '',
                     'vendor_ph'     => $ven_info->vendor_conttel ?? ''
