@@ -6,6 +6,7 @@ use App\Customize\Common;
 use App\Helpers\ExecutionTimer;
 use App\Interfaces\ActionRepositoryInterface;
 use App\Models\AddProductTrack;
+use App\Models\BarcodeLabelTemplate;
 use App\Models\changeTruckProduct;
 use App\Models\Document;
 use App\Models\DriverInfo;
@@ -34,6 +35,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log as Logger;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Milon\Barcode\DNS1D;
 use RuntimeException;
 
@@ -181,10 +183,10 @@ class ActionController extends Controller
                     $ven_info = $ven_info[0];
                     // dd($ven_info);
                     Vendor::create([
-                        'vendor_code'   => $ven_info->vendor_code,
-                        'vendor_name'   => $ven_info->vendor_name,
+                        'vendor_code' => $ven_info->vendor_code,
+                        'vendor_name' => $ven_info->vendor_name,
                         'vendor_address' => $ven_info->vendor_addr,
-                        'vendor_ph'     => $ven_info->vendor_conttel
+                        'vendor_ph' => $ven_info->vendor_conttel
                     ]);
                 }
             }
@@ -198,22 +200,22 @@ class ActionController extends Controller
                 $doc = Document::updateOrCreate(
                     ['document_no' => $item->transfer_out_docno], // Condition to check existence
                     [
-                        'outbound'           => $item->outbound_docuno,
-                        'received_goods_id'  => $request->id,
-                        'creator'            => auth()->id(), // or set this manually
-                        'updated_at'         => now(),        // Laravel updates this automatically, but you can set explicitly
+                        'outbound' => $item->outbound_docuno,
+                        'received_goods_id' => $request->id,
+                        'creator' => auth()->id(), // or set this manually
+                        'updated_at' => now(),        // Laravel updates this automatically, but you can set explicitly
                     ]
                 );
                 $p_code = Product::updateOrCreate(
                     [
-                        'document_id'       => $doc->id,
-                        'bar_code'          => $item->product_code,
-                        'qty'               => (float)($item->qty)
+                        'document_id' => $doc->id,
+                        'bar_code' => $item->product_code,
+                        'qty' => (float) ($item->qty)
                     ],
                     [
-                        'supplier_name'     => $item->product_name,
-                        'scanned_qty'       => 0,
-                        'unit'              => $item->unit ?? null
+                        'supplier_name' => $item->product_name,
+                        'scanned_qty' => 0,
+                        'unit' => $item->unit ?? null
                     ]
                 );
 
@@ -247,9 +249,9 @@ class ActionController extends Controller
     public function barcode_scan(Request $request)
     {
         Session::forget('first_time_search_' . $request->id);
-        $all    = $request->data;
-        $id     = $request->id;
-        $poi    = false;
+        $all = $request->data;
+        $id = $request->id;
+        $poi = false;
         $latestProductId = null;
         Logger::info(['AT' => 'hiii']);
         if (strtoupper(substr($all, 0, 2)) == 'PO' || strtoupper(substr($all, 0, 2)) == 'IC' || strtoupper(substr($all, 0, 2)) == 'AT') {
@@ -350,12 +352,12 @@ class ActionController extends Controller
                     as temp(product_code varchar(50),qty varchar(50))
                     )as erpdb
                 ");
-                    $qty = (int)($data[0]->qty) == 0 ? 1 : (int)($data[0]->qty);
+                    $qty = (int) ($data[0]->qty) == 0 ? 1 : (int) ($data[0]->qty);
                 } else {
                     $qty = 1;
                 }
 
-                $per        = $qty;
+                $per = $qty;
                 $total_scan = $qty;
                 $count = 0;
                 $affectedDocumentIds = [];
@@ -385,7 +387,7 @@ class ActionController extends Controller
                         ->where(DB::raw('qty'), '>', DB::raw('scanned_qty'))
                         ->orderBy('id')
                         ->get();
-                    $count      = 0;
+                    $count = 0;
                     if (count($full_pd) > 0) {
                         if ($request->car == '') {
                             $driver_info = DriverInfo::where(['received_goods_id' => $request->id, 'user_id' => getAuth()->id])
@@ -413,8 +415,8 @@ class ActionController extends Controller
                                 $scann_count = $item->scann_count + $scann_qty;
                                 $scanned = $item->scanned_qty + $total_scan;
                                 Product::where('id', $item->id)->update([
-                                    'scanned_qty'   => $scanned,
-                                    'updated_at'    => $update_time,
+                                    'scanned_qty' => $scanned,
+                                    'updated_at' => $update_time,
                                     'scann_count' => $scann_count,
                                 ]);
                                 $latestProductId = $item->id;
@@ -425,13 +427,13 @@ class ActionController extends Controller
                             } else if ($item->qty > $item->scanned_qty && $sub < $total_scan && $index != count($all_product) - 1) {
 
                                 if ($sub < $total_scan) {
-                                    $scanned    = $item->qty;
+                                    $scanned = $item->qty;
                                     $total_scan = $total_scan - $sub;
-                                    $added      = $sub;
+                                    $added = $sub;
                                 } else {
-                                    $scanned    = $item->scanned_qty + $total_scan;
+                                    $scanned = $item->scanned_qty + $total_scan;
                                     $total_scan = 0;
-                                    $added      = $total_scan;
+                                    $added = $total_scan;
                                 }
 
                                 if ($count > 0) {
@@ -443,8 +445,8 @@ class ActionController extends Controller
                                 $scann_count = $item->scann_count + $scann_qty;
                                 $scanned = $item->scanned_qty + $total_scan;
                                 Product::where('id', $item->id)->update([
-                                    'scanned_qty'   => $scanned,
-                                    'updated_at'    => $update_time,
+                                    'scanned_qty' => $scanned,
+                                    'updated_at' => $update_time,
                                     'scann_count' => $scann_count,
                                 ]);
                                 $latestProductId = $item->id;
@@ -462,8 +464,8 @@ class ActionController extends Controller
                                 $scann_count = $item->scann_count + $scann_qty;
                                 $scanned = $item->scanned_qty + $total_scan;
                                 Product::where('id', $item->id)->update([
-                                    'scanned_qty'   => $scanned,
-                                    'updated_at'    => $update_time,
+                                    'scanned_qty' => $scanned,
+                                    'updated_at' => $update_time,
                                     'scann_count' => $scann_count,
                                 ]);
                                 $latestProductId = $item->id;
@@ -483,7 +485,7 @@ class ActionController extends Controller
                         if ($exceed_pd) {
                             $exceed_qty = $exceed_pd->scanned_qty + $total_scan;
                             Product::where('id', $exceed_pd->id)->update([
-                                'scanned_qty'   => $exceed_qty
+                                'scanned_qty' => $exceed_qty
                             ]);
                             $latestProductId = $exceed_pd->id;
                             $affectedDocumentIds[] = $exceed_pd->document_id;
@@ -548,30 +550,51 @@ class ActionController extends Controller
         }
     }
 
-    public function receive_po(Request $request){
+    public function receive_po(Request $request)
+    {
         $purchaseno = $request->purchaseno;
         $id = $request->id;
-        
+
         $purchase_orders = getPODocument($purchaseno);
 
 
-        $po_document = Document::where('document_no',$purchaseno)
-                                ->where('received_goods_id',$id)->first();
-        $isPoFetched = $po_document->purchase_order_items()->whereNotNull('listno')->exists(); // PO Document မှလိုအပ်သော  dataများကိုဆွဲယူပြီးပြီလား။
-        $hasPOEmployee = $po_document->employeecode; 
-        if(!$isPoFetched || !$hasPOEmployee) {          
-            // $purchase_orders = getPODocument($purchaseno);
-            if ($purchase_orders) {
-                $this->repository->sync_doc($purchase_orders, $request);
+        $po_document = Document::where('document_no', $purchaseno)
+            ->where('received_goods_id', $id)->first();
+
+        // $isPoFetched = $po_document->purchase_order_items()->whereNotNull('listno')->exists(); // PO Document မှလိုအပ်သော  dataများကိုဆွဲယူပြီးပြီလား။
+        // $hasPOEmployee = $po_document->employeecode;
+        // info(['ispofetched' =>$isPoFetched,'haspoemployee' =>$hasPOEmployee]);
+        // if(!$isPoFetched || !$hasPOEmployee) {
+        //     // $purchase_orders = getPODocument($purchaseno);
+        //     if ($purchase_orders) {
+        //         $this->repository->sync_doc($purchase_orders, $request);
+        //     }
+        // }
+        $poItems = $po_document->purchase_order_items()
+            ->whereNotNull('listno')
+            ->get(['bar_code', 'listno']);
+
+        $hasMissingItems = collect($purchase_orders)->contains(
+            function ($po) use ($poItems) {
+                return !$poItems->contains(function ($item) use ($po) {
+                    return (string) $item->bar_code === (string) $po->productcode
+                        && (string) $item->listno === (string) $po->listno;
+                });
             }
+        );
+
+        $hasPOEmployee = $po_document->employeecode;
+
+        if ($purchase_orders && ($hasMissingItems || !$hasPOEmployee)) {
+            $this->repository->sync_doc($purchase_orders, $request);
         }
 
         if ($purchase_orders) {
             // $this->repository->sync_doc($purchase_orders, $request);
-            
-            $document = Document::where('document_no',$purchaseno)
-                                ->where('received_goods_id',$id)->first();
-            
+
+            $document = Document::where('document_no', $purchaseno)
+                ->where('received_goods_id', $id)->first();
+
             $filtered_products = $this->getFilteredProduct($document);
 
             $purchase_orders = collect($purchase_orders);
@@ -589,19 +612,20 @@ class ActionController extends Controller
         }
     }
 
-    public function getFilteredProduct($document){
-        $products = PurchaseOrderItem::where('document_id',$document->id)
-                        ->whereNotNull('listno')
-                        ->orderBy('id','asc')
-                        ->get();
-            
+    public function getFilteredProduct($document)
+    {
+        $products = PurchaseOrderItem::where('document_id', $document->id)
+            ->whereNotNull('listno')
+            ->orderBy('id', 'asc')
+            ->get();
+
         // => To Prevent Manual RG in ERP , (cuz we don't know user type rg in ERP)
         $po_histories = collect(getPOHistory($document->document_no));
         // dd($po_histories);
-        $received_sums = getReceivedSums($document->document_no,$po_histories);
-        $r008_lists = $po_histories->whereIn('status_r008',['N','F'])->pluck('ref_list_no')->toArray();
+        $received_sums = getReceivedSums($document->document_no, $po_histories);
+        $r008_lists = $po_histories->whereIn('status_r008', ['N', 'F'])->pluck('ref_list_no')->toArray();
         // dd($r008_lists);
-        
+
         $filtered_products = $products->map(function ($product) use ($received_sums) {
             $listno = $product->listno;
             $received_qty = $received_sums[$product->bar_code][$listno] ?? 0;
@@ -609,19 +633,20 @@ class ActionController extends Controller
             $product->remaining_qty = (string) ($product->qty - $received_qty);
             return $product;
         })
-        ->filter(function ($product) {
-            return $product->remaining_qty > 0;
-        })
-        ->filter(function ($product) use($r008_lists){
-            return !in_array($product->listno,$r008_lists) || $product->r008 === false;
-        })
-        ->values(); // Reset keys
+            ->filter(function ($product) {
+                return $product->remaining_qty > 0;
+            })
+            ->filter(function ($product) use ($r008_lists) {
+                return !in_array($product->listno, $r008_lists) || $product->r008 === false;
+            })
+            ->values(); // Reset keys
         // dd($filtered_products);
 
         return $filtered_products;
     }
 
-    public function save_rg(Request $request){
+    public function save_rg(Request $request)
+    {
         // dd($request);
 
         $timer = new ExecutionTimer(55);
@@ -630,10 +655,10 @@ class ActionController extends Controller
         DB::connection('master_product')->beginTransaction();
         try {
             // Start Prevent Two User Save RG
-            $document = Document::where('document_no',$request?->po_no)
-                    ->where('received_goods_id',$request?->scan_id)->first();
+            $document = Document::where('document_no', $request?->po_no)
+                ->where('received_goods_id', $request?->scan_id)->first();
             // dd($document);
-            
+
             $filtered_products = $this->getFilteredProduct($document);
             if ($filtered_products->isEmpty()) {
                 return response()->json([
@@ -659,10 +684,10 @@ class ActionController extends Controller
                 "delivery_date" => $request->delivery_date,
                 "ship_by" => $request->ship_by,
                 "receive_type" => $request->receive_type,
-                "r008" => $r008, 
+                "r008" => $r008,
                 "total_amount" => $request->total_amount,
                 "user_id" => $user_id,
-                "remark"=> $request->remark,
+                "remark" => $request->remark,
                 "date" => $request->form_doc_date,
                 "gr_by" => $request->gr_by
             ]);
@@ -686,7 +711,7 @@ class ActionController extends Controller
             $ref_list_no = $request['ref_list_no'];
 
 
-            for($i=0; $i<count($product_code);$i++){
+            for ($i = 0; $i < count($product_code); $i++) {
                 $data = [
                     'receive_good_document_id' => $receive_good_document->id,
                     'product_code' => $product_code[$i],
@@ -712,7 +737,7 @@ class ActionController extends Controller
             // End Auto RG To ERP
 
             // Start PO Status Update
-            $updated_po_document_count = updatePOStatus($request->all(),$receive_good_document);
+            $updated_po_document_count = updatePOStatus($request->all(), $receive_good_document);
             // End PO Status Update
 
             // sleep(10);
@@ -725,9 +750,9 @@ class ActionController extends Controller
                 'success' => true,
                 'message' => "Receive Good Document created in ERP software successfully!",
                 'data' => $receive_good_document,
-            ]);        
+            ]);
 
-        }catch (RuntimeException $e) {
+        } catch (RuntimeException $e) {
 
             DB::rollBack();
             DB::connection('master_product')->rollBack();
@@ -738,16 +763,16 @@ class ActionController extends Controller
                 'message' => 'Receive Good စာရွက် တင်သွင်းနေစဉ် အချိန်ကြာမြင့်သွားပါသည်။ အင်တာနက်လိုင်း စစ်ဆေးပြီး ထပ်မံကြိုးစားပါ။'
             ]);
 
-        }catch (Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
             DB::connection('master_product')->rollBack();
 
             Logger::info($e);
-            Logger::info("There is an error in saving RG Document.".$e->getMessage());
+            Logger::info("There is an error in saving RG Document." . $e->getMessage());
 
             return response()->json([
-                'success'=>false,
-                'message'=> 'There is an error in saving RG Document.'
+                'success' => false,
+                'message' => 'There is an error in saving RG Document.'
             ]);
 
         }
@@ -765,7 +790,7 @@ class ActionController extends Controller
 
         $conn = DB::connection('defective_product');
         $statuses = $conn->select("
-            SELECT * 
+            SELECT *
             FROM public.r008_subject
             ORDER BY subjectr008_id ASC
             LIMIT 100
@@ -773,24 +798,24 @@ class ActionController extends Controller
         // dd($statuses);
 
         $rg_products = $receive_good_document
-        ->receive_good_products()
-        // ->whereColumn('po_qty', '!=', 'gr_qty')
-        ->get();
+            ->receive_good_products()
+            // ->whereColumn('po_qty', '!=', 'gr_qty')
+            ->get();
 
         // Start Seperate RG or R008
-            $diff_product_lists = $receive_good_document
-                                ->receive_good_products()
-                                ->whereColumn('po_qty', '!=', 'gr_qty')
-                                ->pluck('ref_list_no');
-            // dd($diff_product_lists);
+        $diff_product_lists = $receive_good_document
+            ->receive_good_products()
+            ->whereColumn('po_qty', '!=', 'gr_qty')
+            ->pluck('ref_list_no');
+        // dd($diff_product_lists);
 
-            $products = PurchaseOrderItem::where('document_id',$receive_good_document?->document?->id)
-                    ->whereNotNull('listno')
-                    ->whereIn('listno',$diff_product_lists)
-                    ->orderBy('id','asc')
-                    ->update([
-                        'r008' => true,
-                    ]);
+        $products = PurchaseOrderItem::where('document_id', $receive_good_document?->document?->id)
+            ->whereNotNull('listno')
+            ->whereIn('listno', $diff_product_lists)
+            ->orderBy('id', 'asc')
+            ->update([
+                'r008' => true,
+            ]);
 
         // End Seperate RG or R008
 
@@ -805,10 +830,11 @@ class ActionController extends Controller
     }
 
 
-    public function rg_document($receive_good_document_id, Request $request){
+    public function rg_document($receive_good_document_id, Request $request)
+    {
         $receive_good_document = ReceiveGoodDocument::find($receive_good_document_id);
 
-        $insert_rg_document = generateRGDocHeader($request->all(),$receive_good_document);
+        $insert_rg_document = generateRGDocHeader($request->all(), $receive_good_document);
         $rg_document = $insert_rg_document[0];
         // dd($insert_rg_document);
 
@@ -834,23 +860,23 @@ class ActionController extends Controller
 
         // => Store RG Document No In Portal
         $rg_doc_no = $rg_document->receive_no;
-        $receive_good_file = new ReceiveGoodFile(); 
+        $receive_good_file = new ReceiveGoodFile();
         $receive_good_file->receive_good_document_id = $receive_good_document_id;
         $receive_good_file->name = 'Receive Good';
         $receive_good_file->file = $rg_doc_no;
         $receive_good_file->save();
     }
 
-    public function removeProduct(Request $request,string $id)
+    public function removeProduct(Request $request, string $id)
     {
         // dd($id);
         $receive_good_product = ReceiveGoodProduct::findOrFail($id);
         $ref_list_no = $receive_good_product?->ref_list_no;
 
         $receive_good_document_id = $receive_good_product?->receive_good_document_id;
-        $receive_good_document = ReceiveGoodDocument::where('id',$receive_good_document_id)->first();
+        $receive_good_document = ReceiveGoodDocument::where('id', $receive_good_document_id)->first();
 
-        $purchase_order_item = PurchaseOrderItem::where('document_id',$receive_good_document?->document?->id)->where('listno',$ref_list_no)->first();
+        $purchase_order_item = PurchaseOrderItem::where('document_id', $receive_good_document?->document?->id)->where('listno', $ref_list_no)->first();
         // dd($purchase_order_item);
         $purchase_order_item->update([
             'r008' => false,
@@ -865,22 +891,22 @@ class ActionController extends Controller
     //edit scan
     public function edit_scan(Request $request)
     {
-        $track  = Tracking::where(['product_id' => $request->product, 'driver_info_id' => $request->driver])->get();
-        $qty    = $request->val;
-        $old    = $request->old;
+        $track = Tracking::where(['product_id' => $request->product, 'driver_info_id' => $request->driver])->get();
+        $qty = $request->val;
+        $old = $request->old;
         $change = $old - $qty;
         // dd($track);
         foreach ($track as $item) {
             if ($change >= $item->scanned_qty) {
-                $sub_qty    = $item->scanned_qty - 1;
+                $sub_qty = $item->scanned_qty - 1;
                 Tracking::where('id', $item->id)->update([
-                    'scanned_qty'   => 1
+                    'scanned_qty' => 1
                 ]);
                 $change = $change - $sub_qty;
             } else {
-                $final      = $item->scanned_qty - $change;
+                $final = $item->scanned_qty - $change;
                 Tracking::where('id', $item->id)->update([
-                    'scanned_qty'   => $final
+                    'scanned_qty' => $final
                 ]);
                 break;
             }
@@ -888,7 +914,7 @@ class ActionController extends Controller
         $pd = Product::where('id', $request->product)->first();
         $product_scan = $pd->scanned_qty - ($old - $qty);
         Product::where('id', $request->product)->update([
-            'scanned_qty'   => $product_scan
+            'scanned_qty' => $product_scan
         ]);
 
 
@@ -900,39 +926,39 @@ class ActionController extends Controller
     {
 
         $receive = GoodsReceive::where('id', $request->id)->first();
-        $doc    = Document::where('received_goods_id', $request->id)->get();
-        $driver =  DriverInfo::where('received_goods_id', $request->id)
+        $doc = Document::where('received_goods_id', $request->id)->get();
+        $driver = DriverInfo::where('received_goods_id', $request->id)
             ->where('user_id', getAuth()->id)
             ->whereNull('duration')->first();
         $driver_last = DriverInfo::where('received_goods_id', $request->id)->orderBy('id', 'desc')->first();
         if ($driver) {
             $start = strtotime($driver->start_date . ' ' . $driver->start_time);
-            $now    = Carbon::now()->timestamp;
+            $now = Carbon::now()->timestamp;
             $diff = $now - $start;
 
-            $data =  $this->repository->get_remain($request->id);
-            $hour   = (int)($diff / 3600);
-            $min    = (int)(($diff % 3600) / 60);
-            $sec    = (int)(($diff % 3600) % 60);
-            $pass   = sprintf('%02d:%02d:%02d', $hour, $min, $sec);
+            $data = $this->repository->get_remain($request->id);
+            $hour = (int) ($diff / 3600);
+            $min = (int) (($diff % 3600) / 60);
+            $sec = (int) (($diff % 3600) % 60);
+            $pass = sprintf('%02d:%02d:%02d', $hour, $min, $sec);
             $this_scanned = get_scanned_qty($driver->id);
 
             $driver->update([
-                'car_scanning' =>  0,
-                'duration'      => $pass
+                'car_scanning' => 0,
+                'duration' => $pass
             ]);
 
             if (cur_truck_sec($driver->id) < 86401) {
                 $receive->update([
-                    'total_duration'        => get_all_duration_second($driver->id),
-                    'remaining_qty'         => $data['remaining'],
-                    'exceed_qty'            => $data['exceed'],
-                    'status'                => 'incomplete'
+                    'total_duration' => get_all_duration_second($driver->id),
+                    'remaining_qty' => $data['remaining'],
+                    'exceed_qty' => $data['exceed'],
+                    'status' => 'incomplete'
                 ]);
                 $driver->update([
                     'scanned_goods' => $this_scanned,
-                    'duration'      => $pass,
-                    'car_scanning' =>  0
+                    'duration' => $pass,
+                    'car_scanning' => 0
                 ]);
             } else {
                 return response()->json(500);
@@ -940,24 +966,24 @@ class ActionController extends Controller
         } elseif ($driver_last) {
 
             $totalSeconds = timeToTotalSeconds($request->timecount);
-            $data =  $this->repository->get_remain($request->id);
+            $data = $this->repository->get_remain($request->id);
             $last_this_scanned = get_scanned_qty($driver_last->id);
             $driver_last->update([
-                'car_scanning' =>  0,
-                'duration'      => $request->timecount,
+                'car_scanning' => 0,
+                'duration' => $request->timecount,
             ]);
             if ($totalSeconds < 86401) {
                 $receive->update([
-                    'total_duration'        => get_all_duration_second($driver_last->id),
-                    'remaining_qty'         => $data['remaining'],
-                    'exceed_qty'            => $data['exceed'],
-                    'status'                => 'incomplete'
+                    'total_duration' => get_all_duration_second($driver_last->id),
+                    'remaining_qty' => $data['remaining'],
+                    'exceed_qty' => $data['exceed'],
+                    'status' => 'incomplete'
                 ]);
 
                 $driver_last->update([
                     'scanned_goods' => $last_this_scanned,
-                    'duration'      => $request->timecount,
-                    'car_scanning' =>  0
+                    'duration' => $request->timecount,
+                    'car_scanning' => 0
                 ]);
             } else {
                 return response()->json(500);
@@ -965,7 +991,7 @@ class ActionController extends Controller
         } else {
             $receive->update([
                 'total_duration' => '00:00:00',
-                'status'         => 'incomplete',
+                'status' => 'incomplete',
             ]);
         }
         return response()->json(200);
@@ -981,13 +1007,13 @@ class ActionController extends Controller
             ->first();
 
         $start_time = strtotime($driver->start_date . ' ' . $driver->start_time);
-        $now        = strtotime(Carbon::now()->format('Y-m-d H:i:s'));
-        $data =  $this->repository->get_remain($id);
+        $now = strtotime(Carbon::now()->format('Y-m-d H:i:s'));
+        $data = $this->repository->get_remain($id);
         $diff = $now - $start_time;
-        $hour   = (int)($diff / 3600);
-        $min    = (int)(($diff % 3600) / 60);
-        $sec    = (int)(($diff % 3600) % 60);
-        $time   = sprintf('%02d:%02d:%02d', $hour, $min, $sec);
+        $hour = (int) ($diff / 3600);
+        $min = (int) (($diff % 3600) / 60);
+        $sec = (int) (($diff % 3600) % 60);
+        $time = sprintf('%02d:%02d:%02d', $hour, $min, $sec);
 
         $this_scanned = get_scanned_qty($driver->id);
         if ($driver) {
@@ -1002,26 +1028,27 @@ class ActionController extends Controller
             // ]);
 
             $driver->update([
-                'car_scanning' =>  0,
-                'duration'      => $timeContValue,
-                'status'                => 'complete'
+                'car_scanning' => 0,
+                'duration' => $timeContValue,
+                'status' => 'complete'
             ]);
 
             $receive->update([
-                'total_duration'  => get_all_duration_second($driver->id),
-                'remaining_qty'         => $data['remaining'],
-                'exceed_qty'            => $data['exceed'],
-                'status'                => 'complete'
+                'total_duration' => get_all_duration_second($driver->id),
+                'remaining_qty' => $data['remaining'],
+                'exceed_qty' => $data['exceed'],
+                'status' => 'complete'
             ]);
 
 
             // if(cur_truck_sec($driver->id) < 86401)
-            if (timeToTotalSeconds($timeContValue) < 86401); {
+            if (timeToTotalSeconds($timeContValue) < 86401)
+                ; {
                 $receive->update([
-                    'total_duration'        => get_all_duration_second($driver->id),
-                    'remaining_qty'         => $data['remaining'],
-                    'exceed_qty'            => $data['exceed'],
-                    'status'                => 'complete'
+                    'total_duration' => get_all_duration_second($driver->id),
+                    'remaining_qty' => $data['remaining'],
+                    'exceed_qty' => $data['exceed'],
+                    'status' => 'complete'
                 ]);
 
                 $driver->update([
@@ -1046,11 +1073,11 @@ class ActionController extends Controller
             'scanned_qty' => $product->qty
         ]);
 
-        $del                        = new RemoveTrack();
-        $del->received_goods_id      = $product->doc->received_goods_id;
-        $del->user_id               = getAuth()->id;
-        $del->product_id            = $request->id;
-        $del->remove_qty            = $remove_qty;
+        $del = new RemoveTrack();
+        $del->received_goods_id = $product->doc->received_goods_id;
+        $del->user_id = getAuth()->id;
+        $del->product_id = $request->id;
+        $del->remove_qty = $remove_qty;
         $del->save();
 
         return response()->json(200);
@@ -1058,13 +1085,13 @@ class ActionController extends Controller
 
     public function pass_vali(Request $request)
     {
-        $emplyee    = explode('&', $request->data)[0];
-        $emplyee    = explode('=', $emplyee)[1];
-        $password    = explode('&', $request->data)[1];
-        $password    = explode('=', $password)[1];
+        $emplyee = explode('&', $request->data)[0];
+        $emplyee = explode('=', $emplyee)[1];
+        $password = explode('&', $request->data)[1];
+        $password = explode('=', $password)[1];
         $user = User::where('employee_code', $emplyee)->first();
-        $user_branch    = getAuth()->branch_id;
-        $same_br        = false;
+        $user_branch = getAuth()->branch_id;
+        $same_br = false;
         //return response()->json($user,200);
         // dd($user, $user_branch);
         if (isset($user)) {
@@ -1085,33 +1112,33 @@ class ActionController extends Controller
         }
     }
 
-    public  function add_product(Request $request)
+    public function add_product(Request $request)
     {
         Common::Log(route('add_product'), "manually add product qty");
 
         $product = Product::find($request->product);
-        $track   = Tracking::where(['driver_info_id' => $request->car_id, 'product_id' => $request->product, 'user_id' => getAuth()->id])->first();
+        $track = Tracking::where(['driver_info_id' => $request->car_id, 'product_id' => $request->product, 'user_id' => getAuth()->id])->first();
 
         $scan_track = ScanTrack::where(['driver_info_id' => $request->car_id, 'product_id' => $request->product, 'user_id' => getAuth()->id, 'unit' => 'S'])->first();
         $product->update([
-            'scanned_qty'   => $product->scanned_qty + $request->data,
-            'updated_at'    => Carbon::now()
+            'scanned_qty' => $product->scanned_qty + $request->data,
+            'updated_at' => Carbon::now()
         ]);
 
         Document::where('id', $product->document_id)->update([
-            'updated_at'    => Carbon::now()
+            'updated_at' => Carbon::now()
         ]);
 
         if ($track) {
             $track->update([
-                'scanned_qty'   => $track->scanned_qty + $request->data
+                'scanned_qty' => $track->scanned_qty + $request->data
             ]);
         } else {
-            $track                  = new Tracking();
-            $track->driver_info_id  = $request->car_id;
-            $track->product_id      = $request->product;
-            $track->scanned_qty     = $request->data;
-            $track->user_id         = getAuth()->id;
+            $track = new Tracking();
+            $track->driver_info_id = $request->car_id;
+            $track->product_id = $request->product;
+            $track->scanned_qty = $request->data;
+            $track->user_id = getAuth()->id;
             $track->save();
         }
 
@@ -1120,28 +1147,28 @@ class ActionController extends Controller
                 'count' => $scan_track->count + $request->data
             ]);
         } else {
-            $scan_track             = new ScanTrack();
-            $scan_track->driver_info_id  = $request->car_id;
-            $scan_track->product_id      = $request->product;
-            $scan_track->user_id         = getAuth()->id;
-            $scan_track->unit            = 'S';
-            $scan_track->per            = 1;
-            $scan_track->count            = $request->data;
+            $scan_track = new ScanTrack();
+            $scan_track->driver_info_id = $request->car_id;
+            $scan_track->product_id = $request->product;
+            $scan_track->user_id = getAuth()->id;
+            $scan_track->unit = 'S';
+            $scan_track->per = 1;
+            $scan_track->count = $request->data;
             $scan_track->save();
         }
 
         $product_track = new AddProductTrack();
-        $product_track->authorize_user  =   $request->auth;
-        $product_track->by_user         =   getAuth()->id;
-        $product_track->truck_id        =   $request->car_id;
-        $product_track->product_id      =   $request->product;
-        $product_track->added_qty       =   $request->data;
+        $product_track->authorize_user = $request->auth;
+        $product_track->by_user = getAuth()->id;
+        $product_track->truck_id = $request->car_id;
+        $product_track->product_id = $request->product;
+        $product_track->added_qty = $request->data;
         $product_track->save();
 
         return response()->json(200);
     }
 
-    public function  show_remark($id)
+    public function show_remark($id)
     {
         $pd = Product::find($id);
         $remark = $pd->remark == null ? '' : $pd->remark;
@@ -1215,20 +1242,20 @@ class ActionController extends Controller
 
     public function print_track(Request $request)
     {
-        $dub_pr     = printTrack::where(['product_id' => $request->id, 'bar_type' => $request->type, 'reason' => $request->reason,])->whereDate('created_at', Carbon::today())->first();
+        $dub_pr = printTrack::where(['product_id' => $request->id, 'bar_type' => $request->type, 'reason' => $request->reason,])->whereDate('created_at', Carbon::today())->first();
         if ($dub_pr) {
 
             $dub_pr->update([
-                'quantity'  => $dub_pr->quantity + $request->qty
+                'quantity' => $dub_pr->quantity + $request->qty
             ]);
         } else {
 
-            $track_pr       = new printTrack();
-            $track_pr->product_id   = $request->id;
-            $track_pr->by_user      = getAuth()->id;
-            $track_pr->quantity     = $request->qty;
-            $track_pr->bar_type     = $request->type;
-            $track_pr->reason       = $request->reason;
+            $track_pr = new printTrack();
+            $track_pr->product_id = $request->id;
+            $track_pr->by_user = getAuth()->id;
+            $track_pr->quantity = $request->qty;
+            $track_pr->bar_type = $request->type;
+            $track_pr->reason = $request->reason;
             $track_pr->save();
         }
 
@@ -1239,8 +1266,54 @@ class ActionController extends Controller
     {
         $data = $request->validate([
             'qty' => ['required', 'integer', 'min:1', 'max:500'],
-            'type' => ['required', 'integer', 'in:1,2,3'],
+            'type' => ['required', 'string', Rule::in(['1', '2', '3', 'template'])],
+            'template_id' => ['required_if:type,template', 'integer', 'exists:barcode_label_templates,id'],
         ]);
+
+        if ($data['type'] === 'template') {
+            $template = BarcodeLabelTemplate::findOrFail($data['template_id']);
+            $printedAt = now();
+            $barcode = new DNS1D();
+            $moduleWidthUnits = 5;
+            $quietZoneUnits = 20;
+            $barcodeHtml = $barcode->getBarcodeSVG(
+                (string) ($id->bar_code ?: '1'),
+                'C128',
+                $moduleWidthUnits,
+                70,
+                'black',
+                false,
+                true
+            );
+            $barcodeHtml = preg_replace_callback(
+                '/<svg\b([^>]*)>/',
+                function (array $matches) use ($quietZoneUnits): string {
+                    preg_match('/\bwidth="([0-9.]+)"/', $matches[1], $width);
+                    preg_match('/\bheight="([0-9.]+)"/', $matches[1], $height);
+                    if (!isset($width[1], $height[1])) {
+                        throw new RuntimeException('Unable to determine generated barcode dimensions.');
+                    }
+
+                    $attributes = preg_replace('/\bwidth="[^"]+"/', 'width="100%"', $matches[1], 1);
+                    $attributes = preg_replace('/\bheight="[^"]+"/', 'height="100%"', $attributes, 1);
+                    $viewBoxWidth = (float) $width[1] + ($quietZoneUnits * 2);
+
+                    return '<svg' . $attributes . ' viewBox="-' . $quietZoneUnits . ' 0 ' . $viewBoxWidth . ' ' . $height[1]
+                        . '" preserveAspectRatio="none" style="display:block;width:100%;height:100%;">';
+                },
+                $barcodeHtml,
+                1
+            );
+
+            return view('user.receive_goods.barcode_template_print', [
+                'product' => $id,
+                'quantity' => (int) $data['qty'],
+                'template' => $template,
+                'barcodeHtml' => $barcodeHtml,
+                'printedAt' => $printedAt,
+                'autoPrint' => true,
+            ]);
+        }
 
         $barcode = new DNS1D();
         $barcodeHeight = (int) $data['type'] === 2 ? 14 : ((int) $data['type'] === 3 ? 27 : 28);

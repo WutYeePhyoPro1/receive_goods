@@ -283,7 +283,6 @@
             </div>
             @if ($main->status == 'complete')
                 <span class="text-emerald-600 font-bold text-2xl md:text-3xl ms-40 underline">Complete</span>
-                <!-- <a href="{{ route('complete_doc_print', ['id' => $main->id]) }}" target="_blank" title="print"><button type="button" class="bg-rose-400 text-white text-xl h-10 px-3 rounded-lg ms-4 hover:bg-rose-600 hover:text-white"><i class='bx bxs-printer'></i></button></a> -->
             @endif
 
             @if ($cur_driver)
@@ -450,7 +449,7 @@
         </div> --}}
 
         <div class="rg-search-actions w-full xl:w-1/2 lg:px-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between my-4">
-           <a href="{{ route('pull_rg', $main->id ?? '' ) }}" 
+           <a href="{{ route('pull_rg', $main->id ?? '' ) }}"
             class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium text-white bg-green-600 hover:bg-green-700 active:bg-green-800 focus:outline-none focus:ring-4 focus:ring-green-300 rounded-lg no-underline transition-colors duration-200 ease-in-out">
             Go To RG
             </a>
@@ -1023,14 +1022,20 @@
                             </svg>
                         </button>
                     </div>
+                    <div class="px-4 pb-2 text-slate-700">
+                        Barcode Number: <strong id="print_barcode_number" class="select-all"></strong>
+                    </div>
                     <div class="">
-                        <input type="hidden" id="print_eq">
                         <Select class="w-full border border-slate-300 py-3 ps-2 bg-white rounded-lg appearance-none"
-                            id="bar_type">
+                            id="bar_type"
+                            data-templates-url="{{ route('barcode.templates.index') }}">
+                            {{--
                             <option value="1">Bar 1</option>
                             <option value="2">Bar 2</option>
                             <option value="3">Bar 3</option>
+                            --}}
                         </Select>
+                        <small id="barcode_template_status" class="mt-1 block text-slate-500" aria-live="polite"></small>
                         <Select class="w-full border border-slate-300 py-3 ps-2 bg-white rounded-lg appearance-none mt-2"
                             id="reason">
                             @foreach ($reason as $item)
@@ -1039,8 +1044,8 @@
                         </Select>
                         <select id="barcode_print_mode"
                             class="w-full border border-slate-300 py-3 ps-2 bg-white rounded-lg appearance-none mt-2">
-                            <option value="browser">Browser Print (Fallback)</option>
-                            <option value="direct">QZ Direct Print (Clear Barcode)</option>
+                            <option value="browser">Browser Print</option>
+                            {{-- <option value="direct">QZ Direct Print (Clear Barcode)</option> --}}
                         </select>
                         <div id="qz_printer_settings" class="hidden mt-2 rounded-lg border border-slate-300 bg-white p-2">
                             <div class="mb-2 flex gap-2">
@@ -1067,8 +1072,8 @@
                         <input type="number" id="print_count"
                             class="appearance-none w-full border-2 border-slate-300 rounded-lg min-h-12 mt-4 ps-2 focus:outline-none focus:border-sky-200 focus:border-3"
                             placeholder="500 ထက်မပိုပါနဲ့">
-                        <button type="button" id="final_print"
-                            class="bg-emerald-400 font-semibold text-slate-600 px-6 py-1 rounded-md duration-500 float-end mt-2 hover:bg-emerald-600 hover:text-white ">Print</button>
+                        <button type="button" id="final_print" disabled
+                            class="bg-emerald-400 font-semibold text-slate-600 px-6 py-1 rounded-md duration-500 float-end mt-2 hover:bg-emerald-600 hover:text-white disabled:opacity-50">Print</button>
                     </div>
                 </div>
             </div>
@@ -1400,7 +1405,7 @@
                     }
                 });
 
-                new TomSelect("#documentNoselect", {
+                new TomSelect("#documentNoSelect", {
                     selectOnTab: true
                 });
 
@@ -1565,6 +1570,8 @@
                                         var scannId = scanDocument.scan_id;
                                         var scannPause = scanDocument.scann_pause;
                                         var barcodEqual = scanDocument.barcode_equal;
+                                        let scanUnits = scanDocument.unit;
+                                        let scanBarcodeHtmls = scanDocument.barcode_htmls;
 
                                         for (let j = 0; j < sanbarCodes.length; j++) {
                                             var buttonHtml = '';
@@ -1576,6 +1583,11 @@
 
                                             let qty = Number(sanqtys[j]);
                                             let scannedQty = Number(sanscannedQtys[j]);
+                                            let scanBarcodeHtml = scanBarcodeHtmls[j] || {
+                                                bar_stick1: '',
+                                                bar_stick2: '',
+                                                bar_stick3: ''
+                                            };
                                             let rowHtmltwo = `<tr class="h-10 scanned_pd_div">
                                                 ${j === 0 ? `<td class="ps-2 border border-slate-400 border-t-0 ">${i + 1}</td>` : '<td class="ps-2 border border-slate-400 border-t-0"></td>'}
                                                 ${j === 0 ? `<td class="td-container ps-2 border border-slate-400 border-t-0 border-l-0 ${allScanned ? 'bg-green-200 text-green-600' : ''}">
@@ -1594,11 +1606,21 @@
                                                 </td>
                                                 <td class="ps-2 border border-slate-400 border-t-0 ${scanColor[j]}">${sansupplierNames[j]}</td>
                                                 <td class="ps-2 border border-slate-400 border-t-0 ${scanColor[j]} border-r-0 ">
-                                                    ${scannedQty > qty ? qty : scannedQty}
+                                                    <span class="scanned-product-sticker cursor-pointer hover:underline hover:font-semibold select-none" data-max-qty="${Math.min(scannedQty, qty)}">${Math.min(scannedQty, qty)}</span>
+                                                    <input type="hidden" class="pd_unit">
+                                                    <input type="hidden" class="pd_name">
+                                                    <input type="hidden" class="pd_id">
+                                                    <div class="px-5 bar_stick1 hidden">${scanBarcodeHtml.bar_stick1}</div>
+                                                    <div class="px-5 bar_stick2 hidden">${scanBarcodeHtml.bar_stick2}</div>
+                                                    <div class="px-5 bar_stick3 hidden">${scanBarcodeHtml.bar_stick3}</div>
                                                 </td>
                                                 <td class="ps-2 border border-slate-400 border-t-0 ${scanColor[j]} border-r-0 no">${scannCount[j]}</td>
                                             </tr>`;
-                                            $('.search_scan_body').append(rowHtmltwo);
+                                            const $row = $(rowHtmltwo);
+                                            $('.search_scan_body').append($row);
+                                            $row.find('.pd_unit').val(scanUnits[j] || '');
+                                            $row.find('.pd_name').val(sansupplierNames[j]);
+                                            $row.find('.pd_id').val(scannId[j]);
                                         }
                                     });
                                 }
@@ -2060,6 +2082,453 @@
                     })
                 }
 
+                if ($status === 'view' || !$finish) {
+                    let barcodeTemplatesLoaded = false;
+                    let barcodeTemplatesLoading = false;
+                    let barcodeTemplatesFailed = false;
+
+                    async function loadBarcodeTemplates() {
+                        if (barcodeTemplatesLoaded || barcodeTemplatesLoading) return;
+                        barcodeTemplatesLoading = true;
+                        const $status = $('#barcode_template_status');
+                        $status.removeClass('text-rose-600').addClass('text-slate-500')
+                            .text('Loading shared templates...');
+
+                        try {
+                            const response = await fetch($('#bar_type').data('templates-url'), {
+                                headers: { Accept: 'application/json' },
+                                credentials: 'same-origin'
+                            });
+                            if (!response.ok) throw new Error(`Template request failed (${response.status}).`);
+                            const result = await response.json();
+                            const select = document.getElementById('bar_type');
+                            const group = document.createElement('optgroup');
+                            group.label = 'Shared Templates';
+                            group.dataset.templateOptions = 'true';
+                            (result.data || []).forEach((template) => {
+                                const option = document.createElement('option');
+                                option.value = `template:${template.id}`;
+                                option.textContent = template.name;
+                                option.dataset.templateOption = 'true';
+                                group.appendChild(option);
+                            });
+                            if (group.children.length) select.appendChild(group);
+                            barcodeTemplatesLoaded = true;
+                            barcodeTemplatesFailed = false;
+                            updateBarcodeTemplateOptions();
+                        } catch (error) {
+                            barcodeTemplatesFailed = true;
+                            $status.removeClass('text-slate-500').addClass('text-rose-600')
+                                .text('Unable to load shared templates. Close and reopen the print dialog to retry.');
+                            console.error('Unable to load barcode templates', error);
+                        } finally {
+                            barcodeTemplatesLoading = false;
+                        }
+                    }
+
+                    function updateBarcodeTemplateOptions() {
+                        const directMode = $('#barcode_print_mode').val() === 'direct';
+                        const $templateSelect = $('#bar_type');
+                        const $sharedTemplates = $templateSelect.find('option[data-template-option]');
+                        $sharedTemplates.prop('disabled', directMode);
+                        if (!$templateSelect.val()) {
+                            $templateSelect.val($templateSelect.find('option:enabled').first().val() ?? '');
+                        }
+                        $('#final_print').prop('disabled', !$templateSelect.val());
+
+                        const $status = $('#barcode_template_status');
+                        if (barcodeTemplatesFailed) return;
+                        $status.removeClass('text-rose-600').addClass('text-slate-500')
+                            .text(barcodeTemplatesLoaded && !$sharedTemplates.length ? 'No shared templates are available.' : '');
+                    }
+
+                    function showPrintModal(product, maxQty) {
+                        $('#print_count').val('');
+                        $('#print_no').data('print-product', product);
+                        $('#print_no').data('max-qty', Number(maxQty));
+                        $('#print_barcode_number').text(product.barcode || '');
+                        $('#print_no').show();
+                        $('#qz_server_host').val(window.receivedGoodsQz?.getServerHost() || '');
+                        const $printMode = $('#barcode_print_mode');
+                        if ($printMode.find('option[value="direct"]').length) {
+                            $printMode.val(window.receivedGoodsQz?.getMode() || 'browser').trigger('change');
+                        }
+                        loadBarcodeTemplates();
+                    }
+
+                    $(document).on('click', '.sticker', function(e) {
+                        const $cell = $(this).closest('.qty');
+                        const $row = $(this).closest('tr');
+                        showPrintModal({
+                            barcode: $row.find('.bar_code span').first().text().trim(),
+                            name: $cell.find('.pd_name').val(),
+                            unit: $cell.find('.pd_unit').val(),
+                            id: $cell.find('.pd_id').val(),
+                            bar_stick1: $cell.find('.bar_stick1').html(),
+                            bar_stick2: $cell.find('.bar_stick2').html(),
+                            bar_stick3: $cell.find('.bar_stick3').html()
+                        }, $(this).text());
+                    });
+
+                    $(document).on('click', '.scanned-product-sticker', function(e) {
+                        const $cell = $(this).closest('td');
+                        const $row = $(this).closest('tr');
+                        showPrintModal({
+                            barcode: $row.find('.td-barcode-container span').first().text().trim(),
+                            name: $cell.find('.pd_name').val(),
+                            unit: $cell.find('.pd_unit').val(),
+                            id: $cell.find('.pd_id').val(),
+                            bar_stick1: $cell.find('.bar_stick1').html(),
+                            bar_stick2: $cell.find('.bar_stick2').html(),
+                            bar_stick3: $cell.find('.bar_stick3').html()
+                        }, $(this).data('max-qty'));
+                    })
+
+                    $(document).on("input", '#print_count', function(e) {
+                        $val = $(this).val();
+                        $qty = $('#print_no').data('max-qty');
+                        if ($val > 500) {
+                            $(this).val(500);
+                        } else if ($val > parseInt($qty)) {
+                            $(this).val($qty);
+                        }
+                    })
+
+                    function str_repeat(str, num) {
+                        return new Array(num + 1).join(str);
+                    }
+
+                    async function refreshQzPrinters(showError = true) {
+                        const $status = $('#qz_status');
+                        const $printer = $('#qz_printer');
+                        $status.removeClass('text-rose-600 text-emerald-600').addClass('text-slate-500')
+                            .text('QZ Tray နှင့်ချိတ်ဆက်နေသည်...');
+
+                        try {
+                            const serverHost = window.receivedGoodsQz.getServerHost();
+                            const printers = await window.receivedGoodsQz.listPrinters();
+                            const savedPrinter = window.receivedGoodsQz.getPrinter();
+                            $printer.empty().append('<option value="">Gainscha printer ရွေးပါ</option>');
+                            printers.forEach((printer) => {
+                                $('<option>').val(printer).text(printer).appendTo($printer);
+                            });
+                            if (savedPrinter && printers.includes(savedPrinter)) $printer.val(savedPrinter);
+                            $status.removeClass('text-slate-500').addClass('text-emerald-600')
+                                .text(printers.length
+                                    ? `${serverHost || 'Local PC'} မှာ ${printers.length} printer(s) တွေ့သည်။`
+                                    : `${serverHost || 'Local PC'} မှာ Gainscha printer မတွေ့ပါ။`);
+                        } catch (error) {
+                            const serverHost = window.receivedGoodsQz.getServerHost();
+                            $status.removeClass('text-slate-500').addClass('text-rose-600')
+                                .text(`${serverHost || 'Local PC'} QZ Tray ချိတ်ဆက်မရပါ။ QZ/Firewall/IP စစ်ပါ။`);
+                            if (showError) console.error('QZ Tray connection failed', error);
+                        }
+                    }
+
+                    $(document).on('change', '#barcode_print_mode', function() {
+                        const mode = $(this).val();
+                        window.receivedGoodsQz?.setMode(mode);
+                        $('#qz_printer_settings').toggleClass('hidden', mode !== 'direct');
+                        updateBarcodeTemplateOptions();
+                        if (mode === 'direct' && window.receivedGoodsQz) refreshQzPrinters(false);
+                    });
+
+                    $(document).on('change', '#bar_type', updateBarcodeTemplateOptions);
+
+                    $(document).on('change', '#qz_printer', function() {
+                        window.receivedGoodsQz?.setPrinter($(this).val());
+                    });
+
+                    $(document).on('click', '#qz_refresh_printers', function() {
+                        refreshQzPrinters();
+                    });
+
+                    $(document).on('click', '#qz_connect_server', async function() {
+                        const $button = $(this).prop('disabled', true).text('Connecting...');
+                        try {
+                            const host = await window.receivedGoodsQz.setServerHost($('#qz_server_host').val());
+                            $('#qz_server_host').val(host);
+                            await refreshQzPrinters();
+                        } finally {
+                            $button.prop('disabled', false).text('Connect');
+                        }
+                    });
+
+                    $(document).on('click', '#qz_test_print', async function() {
+                        const printer = $('#qz_printer').val();
+                        if (!printer) {
+                            $('#qz_status').addClass('text-rose-600').text('Printer အရင်ရွေးပါ။');
+                            return;
+                        }
+                        const $button = $(this).prop('disabled', true).text('Printing...');
+                        try {
+                            await window.receivedGoodsQz.testPrint(printer);
+                            $('#qz_status').removeClass('text-rose-600').addClass('text-emerald-600')
+                                .text('Test print ပို့ပြီးပါပြီ။');
+                        } catch (error) {
+                            $('#qz_status').removeClass('text-emerald-600').addClass('text-rose-600')
+                                .text(`Test print မအောင်မြင်ပါ: ${error.message || error}`);
+                        } finally {
+                            $button.prop('disabled', false).text('Test');
+                        }
+                    });
+
+                    function trackBarcodePrint(id, qty, type, reason) {
+                        $.ajax({
+                            url: "{{ route('print_track') }}",
+                            type: 'POST',
+                            data: { _token: token, id, qty, type, reason }
+                        });
+                    }
+
+                    $(document).on('click', '#final_print', async function(e) {
+                        const product = $('#print_no').data('print-product');
+                        $qty = $('#print_count').val();
+                        $pd_code = product.barcode;
+                        $unit = product.unit;
+                        $name = product.name;
+                        $id = product.id;
+                        $type = $('#bar_type').val();
+                        if (!$type) return;
+                        $reason = $('#reason').val();
+                        if ($qty > 0 && $qty != '') {
+                            const isTemplate = $type.startsWith('template:');
+                            const directMode = $('#barcode_print_mode').val() === 'direct';
+                            if (isTemplate && directMode) {
+                                Swal.fire({
+                                    icon: 'warning',
+                                    title: 'Browser Print required',
+                                    text: 'Shared templates are not supported by QZ Direct Print. Select Browser Print to continue.',
+                                });
+                                return;
+                            }
+                            $td = new Date();
+                            $date = [String($td.getDate()).padStart(2, '0'), String($td.getMonth() + 1)
+                                .padStart(2, '0'), $td.getFullYear()
+                            ].join('/');
+                            $period = $td.getHours() > 12 ? 'PM' : 'AM';
+                            $time = [(String($td.getHours()).padStart(2, '0') % 12 || 12), String($td
+                                .getMinutes()).padStart(2, '0'), String($td.getSeconds()).padStart(
+                                2, '0')].join(':');
+                            $full_date = $date + ' ' + $time + ' ' + $period;
+
+                            console.log($name.length);
+
+                            if (directMode) {
+                                const $button = $('#final_print').prop('disabled', true).text('Printing...');
+                                try {
+                                    await window.receivedGoodsQz.print({
+                                        name: $name,
+                                        barcode: $pd_code,
+                                        unit: $unit,
+                                        printedAt: $full_date,
+                                        quantity: Number($qty),
+                                        type: Number($type),
+                                    });
+                                    trackBarcodePrint($id, $qty, $type, $reason);
+                                    $('#print_no').hide();
+                                } catch (error) {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'Direct print မအောင်မြင်ပါ',
+                                        text: `${error.message || error} Browser Print ကို fallback အဖြစ်ရွေးနိုင်ပါတယ်။`,
+                                    });
+                                } finally {
+                                    $button.prop('disabled', false).text('Print');
+                                }
+                                return;
+                            }
+
+                            const new_pr = window.open("", "", "width=900,height=600");
+                            const barcodePrintUrl = @json(route('barcode.print', ['id' => '__PRODUCT_ID__']))
+                                .replace('__PRODUCT_ID__', encodeURIComponent($id));
+                            const barcodePrintParams = new URLSearchParams({
+                                qty: $qty,
+                                type: isTemplate ? 'template' : $type,
+                                v: Date.now()
+                            });
+                            if (isTemplate) {
+                                barcodePrintParams.set('template_id', $type.substring('template:'.length));
+                            }
+
+                            // Print the fixed-size vector PDF, following the reward system's
+                            // iframe/PDF approach. This avoids browser HTML scaling and keeps
+                            // every Code 128 bar sharp and complete.
+                            new_pr.location.href = `${barcodePrintUrl}?${barcodePrintParams.toString()}`;
+                            trackBarcodePrint($id, $qty, $type, $reason);
+                            $('#print_no').hide();
+                            return;
+
+                            $name = $name.length > 77 ? $name.substring(0, 77) + '..' : $name;
+                            // $name = $name.length < 49 ? $name + str_repeat(' .', 50 - $name.length / 2) : $name;
+                            $name = $name.length < 45 ? $name + "<br>" + "." : $name;
+
+                            // The printer stock is 4.33in x 1.06in. These zoom values mirror
+                            // the custom scales that were previously entered by hand in Edge:
+                            // Bar 1 = 44%, Bar 2 = 42%, Bar 3 = 44%.
+                            function barcodePrintPageStyle(scale) {
+                                return `
+                                    @page { size: 4.33in 1.06in; margin: 0; }
+                                    html {
+                                        width: 4.33in;
+                                        margin: 0;
+                                        padding: 0;
+                                    }
+                                    body {
+                                        width: 210mm;
+                                        margin: 0;
+                                        padding: 0;
+                                        zoom: ${scale / 100};
+                                        -webkit-print-color-adjust: exact;
+                                        print-color-adjust: exact;
+                                    }
+                                `;
+                            }
+
+                            // $name = $name.length < 30 ? console.log($name):
+                            //  : $name;
+
+                            // $mar_top = $name.length > 50 ? 3 : ($name.length > 35 ? 10 : 30);
+
+
+
+                            if ($type == 1) {
+                                $bar = product.bar_stick1;
+                                // $name = $name.length > 80 ? $name.substring(0, 78) + '..' : $name;
+                                // $name = $name.length > 60 ? $name.substring(0, 30) + "<br/>" + $name
+                                //     .substring(30, 60) + "<br/>" + $name.substring(60) :
+                                //     $name.length > 30 ? $name.substring(0, 30) + "<br/>" + $name.substring(
+                                //         30) : $name;
+                                // {{-- console.log($name); --}}
+                                $mar_top = $name.length > 60 ? 3 :
+                                    $name.length > 30 ? 10 : 30;
+                                new_pr.document.write(
+                                    `<html><head><style>${barcodePrintPageStyle(44)}#per_div{display: grid;grid-template-columns:32% 32% 32%;margin-left:12px;padding-right:25px;gap:20px}`
+                                );
+
+                                new_pr.document.write(
+                                    "</style></head><body><div id='per_div'>"
+                                )
+                                $color = 100;
+                                $margin = $pd_code.length > 11 ? 10 : 40;
+                                for ($i = 0; $i < $qty; $i++) {
+
+                                    // new_pr.document.write(`
+                            //     <div class="" style="padding-left: 18px;margin-top:${$mar_top}px;">
+                            //         <div style="padding-left: 20px; padding-right: 20px;">
+                            //             <small class="" style="word-break: break-all;font-size:0.9rem;font-weight:1000;font-family: Arial, Helvetica, sans-serif;">${$name}</small>
+                            //         </div>
+                            //         <div style="margin-top:${ $margin }px; margin-left:${ $margin }px;margin-top:15px">${$bar}</div>
+                            //         <div style="padding:5px 0;display:flex;flex-direction:column">
+                            //              <b class="" style="letter-spacing:1px;margin: 0 0 0 60px;font-size:1rem;font-weight:1000;font-family: Arial, Helvetica, sans-serif;"">${$pd_code}</b
+                            //              >
+                            //              <small class="" style="margin-left:230px;transform:translateY(-10px);font-size:1rem;font-family: Arial, Helvetica, sans-serif;"">${$unit}</small>
+                            //             <small class="" style="margin: 0 0 0 20px;font-size:1rem;font-weight:700;font-family: Arial, Helvetica, sans-serif;"">${$full_date}</small>
+                            //         </div>
+                            //     </div>
+                            // `);
+                                    // $color = $color+10;
+
+                                    new_pr.document.write(`
+                                    <div class="" style="padding-left: 18px;margin-top:30px;padding-top:2px">
+
+                                            <small class="" style="word-break: break-all;font-size:0.9rem;font-weight:1000;font-family: Arial, Helvetica, sans-serif">${$name}</small>
+
+                                        <div style="margin-left:${ $margin }px;margin-top:2px">${$bar}</div>
+                                        <div style="padding:5px 0;display:flex;flex-direction:column">
+                                            <b class="" style="letter-spacing:1px;margin: 0 0 0 0px;font-size:1rem;font-weight:1000;font-family: Arial, Helvetica, sans-serif;"">${$pd_code}</b
+                                            >
+                                            <small class="" style="margin-left:230px;transform:translateY(-4px);font-size:1rem;font-family: Arial, Helvetica, sans-serif;"">${$unit}</small>
+                                            <small class="" style="margin: 0 0 0 20px;font-size:1rem;font-weight:700;font-family: Arial, Helvetica, sans-serif;"">${$full_date}</small>
+                                        </div>
+                                    </div>
+                                `);
+                                    // <small class="" style="margin: 0 0 0 20px;font-size:1rem;font-weight:700;font-family: Arial, Helvetica, sans-serif;"">${$full_date}</small>
+                                }
+                                new_pr.document.write("</div></body></html>");
+                            } else if ($type == 2) {
+                                $bar = product.bar_stick2;
+                                // $name = $name.length > 80 ? $name.substring(0, 78) + '..' : $name;
+                                // $name = $name.length > 40 ? $name.substring(0, 40) + "<br/>" + $name
+                                //     .substring(40) : $name;
+                                $mar_top = $name.length > 40 ? 0 : 10;
+                                new_pr.document.write(
+                                    `<html><head><style>${barcodePrintPageStyle(42)}#per_div{display: grid;grid-template-columns:32% 32% 32%;margin-left:35px;gap:10px}`
+                                );
+
+                                new_pr.document.write(
+                                    "</style></head><body style='margin:0;padding:0'><div id='per_div'>"
+                                )
+
+                                for ($i = 0; $i < $qty; $i++) {
+                                    new_pr.document.write(`
+
+                                    <div class="" style="margin: 22px 10px 5px 2px;position:relative;">
+                                         <small class="" style="word-break: break-all;line-height:15px;font-size:0.78rem;font-weight:700;font-family: Arial, Helvetica, sans-serif">${$name}</small>
+
+                                       <div style="position:absolute;right:70px;top:79px">
+                                            <small class="" style="font-weight:700; font-family: Arial, Helvetica, sans-serif;">${$unit}</small>
+
+                                        </div>
+                                        <div style="margin-left:20px;margin-top:6px;padding:0px">${$bar}</div>
+                                        <div style="padding:2px 5px;display:flex;justify-content:space-between;align-items:center">
+                                            <small class="" style="font-size:0.8rem;font-weight:700;font-family: Arial, Helvetica, sans-serif;"">${$full_date}</small>
+                                            <b class="" style="letter-spacing:1px;font-size:0.9rem;font-weight:700;font-family: Arial, Helvetica, sans-serif;">${$pd_code}</b>
+                                        </div>
+                                    </div>
+                            `);
+                                }
+                                new_pr.document.write("</div></body></html>");
+                            } else if ($type == 3) {
+                                $bar = product.bar_stick3;
+
+                                new_pr.document.write(
+                                    `<html><head><style>${barcodePrintPageStyle(44)}#per_div{display: grid;grid-template-columns:33% 33% 33%;margin-left:30px;gap:10px}`
+                                );
+
+                                new_pr.document.write(
+                                    "</style></head><body style='margin:0;padding:5px 0'><div id='per_div'>"
+                                )
+
+                                for ($i = 0; $i < $qty; $i++) {
+                                    new_pr.document.write(`
+                                <div class="" style="padding-top:10px;position:relative;">
+
+                                <div style="padding-left: 20px; padding-right: 50px;">
+                                    <small class="" style="font-size:0.8rem;font-weight:1000;font-family: Arial, Helvetica, sans-serif;">${$name}</small>
+                                </div>
+                                <div style="position:absolute;right:50px;top:150px">
+                                    <small class="" style="font-weight:700; font-family: "Times New Roman", Times, serif;">${$unit}</small>
+                                </div>
+                                <div style="padding-left:5px;margin-top:15">${$bar}</div>
+                                <div style="padding:5px 0;display:flex;flex-direction:column">
+                                    <b class="" style="letter-spacing:1px;margin: 0 0 0 60px;font-size:1rem;font-weight:900;font-family: Arial, Helvetica, sans-serif;">${$pd_code}</b>
+                                    <div style="display:flex">
+                                        <div style="width:100px;height:30px;border:solid 3px black"></div>
+                                        <div style="width:20px;height:20px;border:solid 3px black;margin:10px 0 0 4px"></div>
+                                        <div style="margin:15px 0 0 4px;font-weight:800">.............</div>
+                                    </div>
+                                </div>
+                                <small class="" style="padding-left:10px;font-size:0.7rem;font-weight:800;font-family: Arial, Helvetica, sans-serif;"">${$full_date}</small>
+                                </div>
+                                `);
+                                }
+                                new_pr.document.write("</div></body></html>");
+                            }
+                            // <small class="" style="margin: 0 0 0 20px;font-size:1rem;font-weight:700">${$full_date}</small>
+
+                            new_pr.document.close();
+                            new_pr.focus();
+                            new_pr.onload = function() {
+                                new_pr.print();
+                                new_pr.close();
+                            };
+                            $('#print_no').hide();
+                        }
+
+                    })
+                }
+
                 if ($status != 'view') {
 
                     $(document).on('click', '#add_driver', function(e) {
@@ -2107,359 +2576,6 @@
                             $('.error_msg').text('');
                             $('.error_msg').eq(0).parent().removeClass('bg-rose-200 pb-1');
                             $('#pass_con').show();
-                        })
-
-
-
-                        // $(document).on('click','.sticker',function(e){
-                        //     $('.bar_stick').remove();
-                        //     $qty    = $(this).text();
-                        //     $index  = $(this).data('index');
-                        //     $pd_code= $(this).data('pd').toString();
-                        //     $(this).parent().append(`
-                //     `);
-                        //     $('.sticker').eq($index).trigger('show_stick');
-
-
-
-                        // })
-
-                        $(document).on('click', '.sticker', function(e) {
-                            $('#print_eq').val('');
-                            $('#print_count').val('');
-                            $('#print_no').show();
-                            $('#print_eq').val($(this).data('index'));
-                            $('#qz_server_host').val(window.receivedGoodsQz?.getServerHost() || '');
-                            const printMode = window.receivedGoodsQz?.getMode() || 'browser';
-                            $('#barcode_print_mode').val(printMode).trigger('change');
-                        })
-
-                        $(document).on("input", '#print_count', function(e) {
-                            $val = $(this).val();
-                            $eq = $('#print_eq').val();
-                            $qty = $('.sticker').eq($eq).text();
-                            if ($val > 500) {
-                                $(this).val(500);
-                            } else if ($val > parseInt($qty)) {
-                                $(this).val($qty);
-                            }
-                        })
-
-                        function str_repeat(str, num) {
-                            return new Array(num + 1).join(str);
-                        }
-
-                        async function refreshQzPrinters(showError = true) {
-                            const $status = $('#qz_status');
-                            const $printer = $('#qz_printer');
-                            $status.removeClass('text-rose-600 text-emerald-600').addClass('text-slate-500')
-                                .text('QZ Tray နှင့်ချိတ်ဆက်နေသည်...');
-
-                            try {
-                                const serverHost = window.receivedGoodsQz.getServerHost();
-                                const printers = await window.receivedGoodsQz.listPrinters();
-                                const savedPrinter = window.receivedGoodsQz.getPrinter();
-                                $printer.empty().append('<option value="">Gainscha printer ရွေးပါ</option>');
-                                printers.forEach((printer) => {
-                                    $('<option>').val(printer).text(printer).appendTo($printer);
-                                });
-                                if (savedPrinter && printers.includes(savedPrinter)) $printer.val(savedPrinter);
-                                $status.removeClass('text-slate-500').addClass('text-emerald-600')
-                                    .text(printers.length
-                                        ? `${serverHost || 'Local PC'} မှာ ${printers.length} printer(s) တွေ့သည်။`
-                                        : `${serverHost || 'Local PC'} မှာ Gainscha printer မတွေ့ပါ။`);
-                            } catch (error) {
-                                const serverHost = window.receivedGoodsQz.getServerHost();
-                                $status.removeClass('text-slate-500').addClass('text-rose-600')
-                                    .text(`${serverHost || 'Local PC'} QZ Tray ချိတ်ဆက်မရပါ။ QZ/Firewall/IP စစ်ပါ။`);
-                                if (showError) console.error('QZ Tray connection failed', error);
-                            }
-                        }
-
-                        $(document).on('change', '#barcode_print_mode', function() {
-                            const mode = $(this).val();
-                            window.receivedGoodsQz?.setMode(mode);
-                            $('#qz_printer_settings').toggleClass('hidden', mode !== 'direct');
-                            if (mode === 'direct' && window.receivedGoodsQz) refreshQzPrinters(false);
-                        });
-
-                        $(document).on('change', '#qz_printer', function() {
-                            window.receivedGoodsQz?.setPrinter($(this).val());
-                        });
-
-                        $(document).on('click', '#qz_refresh_printers', function() {
-                            refreshQzPrinters();
-                        });
-
-                        $(document).on('click', '#qz_connect_server', async function() {
-                            const $button = $(this).prop('disabled', true).text('Connecting...');
-                            try {
-                                const host = await window.receivedGoodsQz.setServerHost($('#qz_server_host').val());
-                                $('#qz_server_host').val(host);
-                                await refreshQzPrinters();
-                            } finally {
-                                $button.prop('disabled', false).text('Connect');
-                            }
-                        });
-
-                        $(document).on('click', '#qz_test_print', async function() {
-                            const printer = $('#qz_printer').val();
-                            if (!printer) {
-                                $('#qz_status').addClass('text-rose-600').text('Printer အရင်ရွေးပါ။');
-                                return;
-                            }
-                            const $button = $(this).prop('disabled', true).text('Printing...');
-                            try {
-                                await window.receivedGoodsQz.testPrint(printer);
-                                $('#qz_status').removeClass('text-rose-600').addClass('text-emerald-600')
-                                    .text('Test print ပို့ပြီးပါပြီ။');
-                            } catch (error) {
-                                $('#qz_status').removeClass('text-emerald-600').addClass('text-rose-600')
-                                    .text(`Test print မအောင်မြင်ပါ: ${error.message || error}`);
-                            } finally {
-                                $button.prop('disabled', false).text('Test');
-                            }
-                        });
-
-                        function trackBarcodePrint(id, qty, type, reason) {
-                            $.ajax({
-                                url: "{{ route('print_track') }}",
-                                type: 'POST',
-                                data: { _token: token, id, qty, type, reason }
-                            });
-                        }
-
-                        $(document).on('click', '#final_print', async function(e) {
-                            $index = $('#print_eq').val();
-                            $pd_code = $('.bar_code').eq($index).text();
-                            $qty = $('#print_count').val();
-                            $unit = $('.pd_unit').eq($index).val();
-                            $name = $('.pd_name').eq($index).val();
-                            $id = $('.pd_id').eq($index).val();
-                            $type = $('#bar_type').val();
-                            $reason = $('#reason').val();
-                            if ($qty > 0 && $qty != '') {
-                                $td = new Date();
-                                $date = [String($td.getDate()).padStart(2, '0'), String($td.getMonth() + 1)
-                                    .padStart(2, '0'), $td.getFullYear()
-                                ].join('/');
-                                $period = $td.getHours() > 12 ? 'PM' : 'AM';
-                                $time = [(String($td.getHours()).padStart(2, '0') % 12 || 12), String($td
-                                    .getMinutes()).padStart(2, '0'), String($td.getSeconds()).padStart(
-                                    2, '0')].join(':');
-                                $full_date = $date + ' ' + $time + ' ' + $period;
-
-                                console.log($name.length);
-
-                                if (window.receivedGoodsQz?.getMode() === 'direct') {
-                                    const $button = $('#final_print').prop('disabled', true).text('Printing...');
-                                    try {
-                                        await window.receivedGoodsQz.print({
-                                            name: $name,
-                                            barcode: $pd_code,
-                                            unit: $unit,
-                                            printedAt: $full_date,
-                                            quantity: Number($qty),
-                                            type: Number($type),
-                                        });
-                                        trackBarcodePrint($id, $qty, $type, $reason);
-                                        $('#print_no').hide();
-                                    } catch (error) {
-                                        Swal.fire({
-                                            icon: 'error',
-                                            title: 'Direct print မအောင်မြင်ပါ',
-                                            text: `${error.message || error} Browser Print ကို fallback အဖြစ်ရွေးနိုင်ပါတယ်။`,
-                                        });
-                                    } finally {
-                                        $button.prop('disabled', false).text('Print');
-                                    }
-                                    return;
-                                }
-
-                                const new_pr = window.open("", "", "width=900,height=600");
-                                const barcodePrintUrl = @json(route('barcode.print', ['id' => '__PRODUCT_ID__']))
-                                    .replace('__PRODUCT_ID__', encodeURIComponent($id));
-                                const barcodePrintParams = new URLSearchParams({
-                                    qty: $qty,
-                                    type: $type,
-                                    v: Date.now()
-                                });
-
-                                // Print the fixed-size vector PDF, following the reward system's
-                                // iframe/PDF approach. This avoids browser HTML scaling and keeps
-                                // every Code 128 bar sharp and complete.
-                                new_pr.location.href = `${barcodePrintUrl}?${barcodePrintParams.toString()}`;
-                                trackBarcodePrint($id, $qty, $type, $reason);
-                                $('#print_no').hide();
-                                return;
-
-                                $name = $name.length > 77 ? $name.substring(0, 77) + '..' : $name;
-                                // $name = $name.length < 49 ? $name + str_repeat(' .', 50 - $name.length / 2) : $name;
-                                $name = $name.length < 45 ? $name + "<br>" + "." : $name;
-
-                                // The printer stock is 4.33in x 1.06in. These zoom values mirror
-                                // the custom scales that were previously entered by hand in Edge:
-                                // Bar 1 = 44%, Bar 2 = 42%, Bar 3 = 44%.
-                                function barcodePrintPageStyle(scale) {
-                                    return `
-                                        @page { size: 4.33in 1.06in; margin: 0; }
-                                        html {
-                                            width: 4.33in;
-                                            margin: 0;
-                                            padding: 0;
-                                        }
-                                        body {
-                                            width: 210mm;
-                                            margin: 0;
-                                            padding: 0;
-                                            zoom: ${scale / 100};
-                                            -webkit-print-color-adjust: exact;
-                                            print-color-adjust: exact;
-                                        }
-                                    `;
-                                }
-
-                                // $name = $name.length < 30 ? console.log($name):
-                                //  : $name;
-
-                                // $mar_top = $name.length > 50 ? 3 : ($name.length > 35 ? 10 : 30);
-
-
-
-                                if ($type == 1) {
-                                    $bar = $('.bar_stick1').eq($index).html();
-                                    // $name = $name.length > 80 ? $name.substring(0, 78) + '..' : $name;
-                                    // $name = $name.length > 60 ? $name.substring(0, 30) + "<br/>" + $name
-                                    //     .substring(30, 60) + "<br/>" + $name.substring(60) :
-                                    //     $name.length > 30 ? $name.substring(0, 30) + "<br/>" + $name.substring(
-                                    //         30) : $name;
-                                    // {{-- console.log($name); --}}
-                                    $mar_top = $name.length > 60 ? 3 :
-                                        $name.length > 30 ? 10 : 30;
-                                    new_pr.document.write(
-                                        `<html><head><style>${barcodePrintPageStyle(44)}#per_div{display: grid;grid-template-columns:32% 32% 32%;margin-left:12px;padding-right:25px;gap:20px}`
-                                    );
-
-                                    new_pr.document.write(
-                                        "</style></head><body><div id='per_div'>"
-                                    )
-                                    $color = 100;
-                                    $margin = $pd_code.length > 11 ? 10 : 40;
-                                    for ($i = 0; $i < $qty; $i++) {
-
-                                        // new_pr.document.write(`
-                                //     <div class="" style="padding-left: 18px;margin-top:${$mar_top}px;">
-                                //         <div style="padding-left: 20px; padding-right: 20px;">
-                                //             <small class="" style="word-break: break-all;font-size:0.9rem;font-weight:1000;font-family: Arial, Helvetica, sans-serif;">${$name}</small>
-                                //         </div>
-                                //         <div style="margin-top:${ $margin }px; margin-left:${ $margin }px;margin-top:15px">${$bar}</div>
-                                //         <div style="padding:5px 0;display:flex;flex-direction:column">
-                                //              <b class="" style="letter-spacing:1px;margin: 0 0 0 60px;font-size:1rem;font-weight:1000;font-family: Arial, Helvetica, sans-serif;"">${$pd_code}</b
-                                //              >
-                                //              <small class="" style="margin-left:230px;transform:translateY(-10px);font-size:1rem;font-family: Arial, Helvetica, sans-serif;"">${$unit}</small>
-                                //             <small class="" style="margin: 0 0 0 20px;font-size:1rem;font-weight:700;font-family: Arial, Helvetica, sans-serif;"">${$full_date}</small>
-                                //         </div>
-                                //     </div>
-                                // `);
-                                        // $color = $color+10;
-
-                                        new_pr.document.write(`
-                                        <div class="" style="padding-left: 18px;margin-top:30px;padding-top:2px">
-
-                                                <small class="" style="word-break: break-all;font-size:0.9rem;font-weight:1000;font-family: Arial, Helvetica, sans-serif">${$name}</small>
-
-                                            <div style="margin-left:${ $margin }px;margin-top:2px">${$bar}</div>
-                                            <div style="padding:5px 0;display:flex;flex-direction:column">
-                                                <b class="" style="letter-spacing:1px;margin: 0 0 0 0px;font-size:1rem;font-weight:1000;font-family: Arial, Helvetica, sans-serif;"">${$pd_code}</b
-                                                >
-                                                <small class="" style="margin-left:230px;transform:translateY(-4px);font-size:1rem;font-family: Arial, Helvetica, sans-serif;"">${$unit}</small>
-                                                <small class="" style="margin: 0 0 0 20px;font-size:1rem;font-weight:700;font-family: Arial, Helvetica, sans-serif;"">${$full_date}</small>
-                                            </div>
-                                        </div>
-                                    `);
-                                        // <small class="" style="margin: 0 0 0 20px;font-size:1rem;font-weight:700;font-family: Arial, Helvetica, sans-serif;"">${$full_date}</small>
-                                    }
-                                    new_pr.document.write("</div></body></html>");
-                                } else if ($type == 2) {
-                                    $bar = $('.bar_stick2').eq($index).html();
-                                    // $name = $name.length > 80 ? $name.substring(0, 78) + '..' : $name;
-                                    // $name = $name.length > 40 ? $name.substring(0, 40) + "<br/>" + $name
-                                    //     .substring(40) : $name;
-                                    $mar_top = $name.length > 40 ? 0 : 10;
-                                    new_pr.document.write(
-                                        `<html><head><style>${barcodePrintPageStyle(42)}#per_div{display: grid;grid-template-columns:32% 32% 32%;margin-left:35px;gap:10px}`
-                                    );
-
-                                    new_pr.document.write(
-                                        "</style></head><body style='margin:0;padding:0'><div id='per_div'>"
-                                    )
-
-                                    for ($i = 0; $i < $qty; $i++) {
-                                        new_pr.document.write(`
-
-                                        <div class="" style="margin: 22px 10px 5px 2px;position:relative;">
-                                             <small class="" style="word-break: break-all;line-height:15px;font-size:0.78rem;font-weight:700;font-family: Arial, Helvetica, sans-serif">${$name}</small>
-
-                                           <div style="position:absolute;right:70px;top:79px">
-                                                <small class="" style="font-weight:700; font-family: Arial, Helvetica, sans-serif;">${$unit}</small>
-
-                                            </div>
-                                            <div style="margin-left:20px;margin-top:6px;padding:0px">${$bar}</div>
-                                            <div style="padding:2px 5px;display:flex;justify-content:space-between;align-items:center">
-                                                <small class="" style="font-size:0.8rem;font-weight:700;font-family: Arial, Helvetica, sans-serif;"">${$full_date}</small>
-                                                <b class="" style="letter-spacing:1px;font-size:0.9rem;font-weight:700;font-family: Arial, Helvetica, sans-serif;">${$pd_code}</b>
-                                            </div>
-                                        </div>
-                                `);
-                                    }
-                                    new_pr.document.write("</div></body></html>");
-                                } else if ($type == 3) {
-                                    $bar = $('.bar_stick3').eq($index).html();
-
-                                    new_pr.document.write(
-                                        `<html><head><style>${barcodePrintPageStyle(44)}#per_div{display: grid;grid-template-columns:33% 33% 33%;margin-left:30px;gap:10px}`
-                                    );
-
-                                    new_pr.document.write(
-                                        "</style></head><body style='margin:0;padding:5px 0'><div id='per_div'>"
-                                    )
-
-                                    for ($i = 0; $i < $qty; $i++) {
-                                        new_pr.document.write(`
-                                    <div class="" style="padding-top:10px;position:relative;">
-
-                                    <div style="padding-left: 20px; padding-right: 50px;">
-                                        <small class="" style="font-size:0.8rem;font-weight:1000;font-family: Arial, Helvetica, sans-serif;">${$name}</small>
-                                    </div>
-                                    <div style="position:absolute;right:50px;top:150px">
-                                        <small class="" style="font-weight:700; font-family: "Times New Roman", Times, serif;">${$unit}</small>
-                                    </div>
-                                    <div style="padding-left:5px;margin-top:15">${$bar}</div>
-                                    <div style="padding:5px 0;display:flex;flex-direction:column">
-                                        <b class="" style="letter-spacing:1px;margin: 0 0 0 60px;font-size:1rem;font-weight:900;font-family: Arial, Helvetica, sans-serif;">${$pd_code}</b>
-                                        <div style="display:flex">
-                                            <div style="width:100px;height:30px;border:solid 3px black"></div>
-                                            <div style="width:20px;height:20px;border:solid 3px black;margin:10px 0 0 4px"></div>
-                                            <div style="margin:15px 0 0 4px;font-weight:800">.............</div>
-                                        </div>
-                                    </div>
-                                    <small class="" style="padding-left:10px;font-size:0.7rem;font-weight:800;font-family: Arial, Helvetica, sans-serif;"">${$full_date}</small>
-                                    </div>
-                                    `);
-                                    }
-                                    new_pr.document.write("</div></body></html>");
-                                }
-                                // <small class="" style="margin: 0 0 0 20px;font-size:1rem;font-weight:700">${$full_date}</small>
-
-                                new_pr.document.close();
-                                new_pr.focus();
-                                new_pr.onload = function() {
-                                    new_pr.print();
-                                    new_pr.close();
-                                };
-                                $('#print_no').hide();
-                            }
-
                         })
 
                         $(document).on('click', '#auth_con', function(e) {
