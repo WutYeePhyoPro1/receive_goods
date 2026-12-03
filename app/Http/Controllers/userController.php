@@ -890,13 +890,38 @@ class userController extends Controller
         $request['purchaseno'] = $purchaseno;
         $request['id'] = $po_document->received_goods_id;
 
-        $isPoFetched = $po_document->purchase_order_items()->whereNotNull('listno')->exists(); // PO Document မှလိုအပ်သော  dataများကိုဆွဲယူပြီးပြီလား။
-        $hasPOEmployee = $po_document->employeecode;
-        if(!$isPoFetched || !$hasPOEmployee) {
-            $purchase_orders = getPODocument($purchaseno);
-            if ($purchase_orders) {
-                $this->actionRepository->sync_doc($purchase_orders, $request);
+        // $isPoFetched = $po_document->purchase_order_items()->whereNotNull('listno')->exists(); // PO Document မှလိုအပ်သော  dataများကိုဆွဲယူပြီးပြီလား။
+        // $hasPOEmployee = $po_document->employeecode;
+        // if(!$isPoFetched || !$hasPOEmployee) {
+        //     $purchase_orders = getPODocument($purchaseno);
+        //     if ($purchase_orders) {
+        //         $this->actionRepository->sync_doc($purchase_orders, $request);
+        //     }
+        // }
+        $purchase_orders = getPODocument($purchaseno);
+        $poItems = $po_document->purchase_order_items()
+        ->whereNotNull('listno')
+        ->get(['bar_code', 'listno']);
+        $hasMissingItems = collect($purchase_orders)->contains(
+            function ($po) use ($poItems) {
+                return !$poItems->contains(function ($item) use ($po) {
+                    return (string) $item->bar_code === (string) $po->productcode
+                        && (string) $item->listno === (string) $po->listno;
+                });
             }
+        );
+
+        $hasPOEmployee = $po_document->employeecode;
+
+        $purchase_orders = collect($purchase_orders);
+        $vendor_name = $purchase_orders->first()?->vendorname;
+        $vendor_code = $purchase_orders->first()?->vendorcode;
+        $isVendorUpdated = $po_document->vendor_code != $vendor_code 
+                            || $po_document->vendor_name != $vendor_name;
+        // dd($isVendorUpdated);
+
+        if ($purchase_orders && ($hasMissingItems || !$hasPOEmployee || $isVendorUpdated)) {
+            $this->actionRepository->sync_doc($purchase_orders, $request);
         }
 
         // Start Code Generated
