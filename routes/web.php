@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BarcodeLabelTemplateController;
 use App\Http\Controllers\authenticateController;
+use App\Http\Controllers\BarcodeLabelController;
 use App\Http\Controllers\R008SController;
 use App\Http\Controllers\ReceiveGoodRejectsController;
 use App\Http\Controllers\ReceiveGoodsController;
@@ -31,7 +32,6 @@ Route::get('login', function () {
 })->middleware('guest');
 
 Route::redirect('/', 'login');
-
 
 route::group(['controller' => authenticateController::class], function () {
     route::post('login', 'login')->name('login');

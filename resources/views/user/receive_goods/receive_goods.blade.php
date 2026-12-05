@@ -1060,7 +1060,7 @@
                             <div class="flex gap-2">
                                 <select id="qz_printer"
                                     class="min-w-0 flex-1 border border-slate-300 py-2 ps-2 rounded-lg">
-                                    <option value="">Gainscha printer ရွေးပါ</option>
+                                    <option value="">TSPL barcode printer ရွေးပါ (Gainscha / TSC)</option>
                                 </select>
                                 <button type="button" id="qz_refresh_printers"
                                     class="rounded-md bg-sky-500 px-3 py-1 text-white">Refresh</button>
