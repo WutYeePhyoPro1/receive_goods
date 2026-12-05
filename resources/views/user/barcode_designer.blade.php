@@ -468,6 +468,7 @@
                 <div class="template-library-actions">
                     <button class="template-library-button" type="button" id="load-shared-template">Load template</button>
                     <button class="template-library-button primary" type="button" id="save-shared-template">Save as new</button>
+                    <button class="template-library-button" type="button" id="rename-shared-template" disabled>Rename selected</button>
                     <button class="template-library-button" type="button" id="update-shared-template" disabled>Update selected</button>
                     <button class="template-library-button danger" type="button" id="delete-shared-template" disabled>Delete selected</button>
                 </div>
@@ -545,6 +546,7 @@
             const templateStatus = document.getElementById('template-status');
             const loadTemplateButton = document.getElementById('load-shared-template');
             const saveTemplateButton = document.getElementById('save-shared-template');
+            const renameTemplateButton = document.getElementById('rename-shared-template');
             const updateTemplateButton = document.getElementById('update-shared-template');
             const deleteTemplateButton = document.getElementById('delete-shared-template');
             const templatesUrl = templateLibrary.dataset.templatesUrl;
@@ -1206,6 +1208,7 @@
             function updateTemplateButtonState() {
                 const selectedId = templateSelect.value;
                 loadTemplateButton.disabled = !selectedId;
+                renameTemplateButton.disabled = !selectedId;
                 deleteTemplateButton.disabled = !selectedId;
                 updateTemplateButton.disabled = !activeTemplateId || selectedId !== String(activeTemplateId);
             }
@@ -1341,6 +1344,36 @@
                     setTemplateStatus(error.message, 'error');
                 } finally {
                     saveTemplateButton.disabled = false;
+                }
+            });
+
+            renameTemplateButton.addEventListener('click', async () => {
+                if (!templateSelect.value) return;
+                const templateId = templateSelect.value;
+                const currentName = templateSelect.selectedOptions[0].textContent;
+                const name = window.prompt('Enter a new name for this shared template:', currentName);
+                if (name === null) return;
+                if (!name.trim()) {
+                    setTemplateStatus('Enter a template name before renaming.', 'error');
+                    return;
+                }
+
+                renameTemplateButton.disabled = true;
+                try {
+                    const template = await templateRequest(
+                        `${templatesUrl}/${encodeURIComponent(templateId)}`,
+                        {
+                            method: 'PATCH',
+                            body: JSON.stringify({ name: name.trim() }),
+                        }
+                    );
+                    if (await refreshTemplateList(template.id)) {
+                        setTemplateStatus(`Renamed template to "${template.name}".`, 'success');
+                    }
+                } catch (error) {
+                    setTemplateStatus(error.message, 'error');
+                } finally {
+                    updateTemplateButtonState();
                 }
             });
 

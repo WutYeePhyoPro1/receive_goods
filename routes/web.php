@@ -66,6 +66,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         ->name('barcode.templates.show');
     Route::put('/barcode-templates/{barcodeTemplate}', [BarcodeLabelTemplateController::class, 'update'])
         ->name('barcode.templates.update');
+    Route::patch('/barcode-templates/{barcodeTemplate}', [BarcodeLabelTemplateController::class, 'rename'])
+        ->name('barcode.templates.rename');
     Route::delete('/barcode-templates/{barcodeTemplate}', [BarcodeLabelTemplateController::class, 'destroy'])
         ->name('barcode.templates.destroy');
     Route::get('/barcode-labels', [BarcodeLabelTemplateController::class, 'productLabelSearch'])

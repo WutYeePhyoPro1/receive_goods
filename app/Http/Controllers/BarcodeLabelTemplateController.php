@@ -41,6 +41,21 @@ class BarcodeLabelTemplateController extends Controller
         return response()->json(['data' => $barcodeTemplate->fresh()]);
     }
 
+    public function rename(Request $request, BarcodeLabelTemplate $barcodeTemplate): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('barcode_label_templates', 'name')->ignore($barcodeTemplate->id),
+            ],
+        ]);
+        $barcodeTemplate->update(['name' => $data['name']]);
+
+        return response()->json(['data' => $barcodeTemplate->fresh()]);
+    }
+
     public function destroy(BarcodeLabelTemplate $barcodeTemplate): JsonResponse
     {
         $barcodeTemplate->delete();
