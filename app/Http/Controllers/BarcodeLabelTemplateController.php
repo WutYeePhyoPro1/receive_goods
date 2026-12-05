@@ -60,7 +60,7 @@ class BarcodeLabelTemplateController extends Controller
             'layout.elements' => ['required', 'array', 'min:1', 'max:100'],
             'layout.elements.*' => [
                 'required',
-                'array:id,type,text,x,y,width,height,align,verticalAlign,fontFamily,fontSize,fontWeight,fixedSize',
+                'array:id,type,text,x,y,width,height,align,verticalAlign,fontFamily,fontSize,fontWeight,fixedSize,fitText',
             ],
             'layout.elements.*.id' => ['required', 'string', 'max:100'],
             'layout.elements.*.type' => [
@@ -78,6 +78,7 @@ class BarcodeLabelTemplateController extends Controller
             'layout.elements.*.fontSize' => ['sometimes', 'numeric', 'between:1,72'],
             'layout.elements.*.fontWeight' => ['sometimes', Rule::in([300, 400, 500, 600, 700, 800, 900])],
             'layout.elements.*.fixedSize' => ['sometimes', 'boolean'],
+            'layout.elements.*.fitText' => ['sometimes', 'boolean'],
         ]);
 
         $validator->after(function ($validator) use ($request): void {
@@ -120,6 +121,16 @@ class BarcodeLabelTemplateController extends Controller
                     $validator->errors()->add(
                         "layout.elements.$index.fixedSize",
                         'Fixed-size text fitting is only available for product names.'
+                    );
+                }
+
+                if (
+                    array_key_exists('fitText', $element) &&
+                    !in_array(($element['type'] ?? null), ['productName', 'barcodeValue', 'date', 'time', 'text'], true)
+                ) {
+                    $validator->errors()->add(
+                        "layout.elements.$index.fitText",
+                        'Text fitting is only available for text elements.'
                     );
                 }
 

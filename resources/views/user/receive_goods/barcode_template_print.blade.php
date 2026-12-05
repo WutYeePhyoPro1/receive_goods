@@ -8,8 +8,6 @@
         $sheetHeight = '1.1in';
         $columnsPerSheet = 3;
         $labelWidth = 34;
-        $columnGap = 2;
-        $gridWidth = $columnsPerSheet * $labelWidth + ($columnsPerSheet - 1) * $columnGap;
         $fullLabelHeight = 25;
         $rowsPerSheet = (float) $template->layout['height'] <= $fullLabelHeight / 2 ? 2 : 1;
         $labelHeight = $fullLabelHeight / $rowsPerSheet;
@@ -38,13 +36,14 @@
         }
 
         .label-sheet {
-            --right-column-shift: calc(({{ $sheetWidth }} - {{ $gridWidth }}mm) / 2);
             display: grid;
             grid-template-columns: repeat({{ $columnsPerSheet }}, {{ $labelWidth }}mm);
             grid-template-rows: repeat({{ $rowsPerSheet }}, {{ $labelHeight }}mm);
-            column-gap: {{ $columnGap }}mm;
-            place-content: start center;
-            padding-top: 0.5mm;
+            column-gap: 2.4mm;
+            row-gap: 0;
+            place-content: start;
+            margin: 0;
+            padding: 0;
             width: {{ $sheetWidth }};
             height: {{ $sheetHeight }};
             overflow: hidden;
@@ -58,30 +57,22 @@
         .label-cell {
             position: relative;
             overflow: hidden;
+            top: 0.5mm;
+            left: 2.5mm;
+            margin: 0;
+            padding: 0;
         }
 
         .label-artwork {
             position: absolute;
             inset: 0;
-        }
-
-        .label-sheet > .label-cell:nth-child({{ $columnsPerSheet }}n) {
-            left: var(--right-column-shift);
-        }
-
-        .label-sheet > .label-cell:nth-child({{ $columnsPerSheet }}n) > .label-artwork {
-            left: 0.5mm;
-            right: var(--right-column-shift);
-        }
-
-        .label-sheet > .label-cell:nth-child({{ $columnsPerSheet }}n + 2) .element {
-            transform: translateX(0.5mm);
+            margin: 0;
+            padding: 0;
         }
 
         .element {
             position: absolute;
             overflow: hidden;
-            box-sizing: border-box;
         }
 
         .rectangle-element {
@@ -106,12 +97,10 @@
 
         .barcode-element svg {
             position: absolute;
-            top: 0;
-            left: 50%;
+            inset: 0;
             width: 100%;
             max-width: 100%;
             height: 100%;
-            transform: translateX(-50%);
             shape-rendering: crispEdges;
         }
 
@@ -122,9 +111,9 @@
 
             .label-sheet {
                 background: #fff;
-                margin: 12px auto;
                 box-shadow: 0 1px 5px rgba(0, 0, 0, .3);
             }
+
         }
     </style>
 </head>
