@@ -68,6 +68,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         ->name('barcode.templates.update');
     Route::delete('/barcode-templates/{barcodeTemplate}', [BarcodeLabelTemplateController::class, 'destroy'])
         ->name('barcode.templates.destroy');
+    Route::get('/search_product',[BarcodeLabelTemplateController::class,'search_product'])->name('barcode.search_product');
 
     Route::group(['prefix' => '/unavailable_scanned_products', 'controller' => UnavailableScannedProductController::class, 'as' => 'unavailable_scanned_products.'], function () {
         Route::get('/', 'index')->name('get');

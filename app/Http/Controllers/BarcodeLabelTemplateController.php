@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BarcodeLabelTemplate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -159,5 +160,22 @@ class BarcodeLabelTemplateController extends Controller
         unset($element);
 
         return $validated;
+    }
+    public function search_product(Request $request)
+    {
+        $product_code = $request->product_code ?? '';
+        $read_conn = DB::connection('read_master_product');
+
+        $product_data = $read_conn->select("SELECT bb.product_code AS product_code, bb.product_name1 AS product_name, ee.product_unit_code AS unit  
+        FROM master_data.master_product bb   
+        LEFT JOIN master_data.master_product_unit ee ON bb.main_product_unit_id = ee.product_unit_id
+        WHERE bb.product_code=?
+        AND bb.inactive = 'A'", [$product_code]);
+
+        if ($product_data) {
+            return response()->json($product_data, 200);
+        } else {
+            return response()->json([], 500);
+        }
     }
 }
