@@ -572,7 +572,7 @@
                     verticalAlign: 'top',
                     fontSize: 18,
                     fontWeight: 700,
-                    fixedSize: false,
+                    fitText: false,
                 },
                 barcode: {
                     text: '',
@@ -591,6 +591,7 @@
                     verticalAlign: 'top',
                     fontSize: 12,
                     fontWeight: 400,
+                    fitText: true,
                 },
                 date: {
                     text: '',
@@ -602,6 +603,7 @@
                     verticalAlign: 'top',
                     fontSize: 10,
                     fontWeight: 400,
+                    fitText: true,
                 },
                 time: {
                     text: '',
@@ -613,6 +615,7 @@
                     verticalAlign: 'top',
                     fontSize: 10,
                     fontWeight: 400,
+                    fitText: true,
                 },
                 text: {
                     text: 'Custom text',
@@ -624,6 +627,7 @@
                     verticalAlign: 'top',
                     fontSize: 14,
                     fontWeight: 400,
+                    fitText: true,
                 },
                 rectangle: {
                     text: '',
@@ -656,7 +660,7 @@
                     if (element && textTypes.includes(element.type)) {
                         node.style.fontSize = `${element.fontSize * (96 / 72) *
                             (canvas.clientHeight / (templateSize.height * 96 / 25.4))}px`;
-                        if (element.type !== 'productName' || element.fixedSize) {
+                        if (element.fitText) {
                             fitTextToElement(node, element.fontSize, 'px');
                         }
                     }
@@ -791,8 +795,7 @@
                         render();
                     });
                     canvas.appendChild(node);
-                    if (textTypes.includes(element.type) &&
-                        (element.type !== 'productName' || element.fixedSize)) {
+                    if (textTypes.includes(element.type) && element.fitText) {
                         fitTextToElement(node, element.fontSize, 'px');
                     }
                 });
@@ -845,6 +848,23 @@
                 type.style.fontSize = '14px';
                 properties.appendChild(type);
 
+                if (textTypes.includes(element.type)) {
+                    const fitTextLabel = document.createElement('label');
+                    fitTextLabel.className = 'property-checkbox';
+                    const fitTextInput = document.createElement('input');
+                    fitTextInput.type = 'checkbox';
+                    fitTextInput.id = 'selected-element-fit-text';
+                    fitTextInput.checked = Boolean(element.fitText);
+                    const fitTextText = document.createElement('span');
+                    fitTextText.textContent = 'Fit text to fixed box (shrink font to fit)';
+                    fitTextLabel.append(fitTextInput, fitTextText);
+                    fitTextInput.addEventListener('change', () => {
+                        element.fitText = fitTextInput.checked;
+                        renderCanvas();
+                    });
+                    properties.appendChild(fitTextLabel);
+                }
+
                 if (['productName', 'barcodeValue', 'text'].includes(element.type)) {
                     const textLabel = document.createElement('label');
                     textLabel.className = 'property-label';
@@ -871,28 +891,6 @@
                         'Outline marker. Use the width and height controls to resize it.' :
                         'This field displays the current local date or time.';
                     properties.appendChild(hint);
-                }
-
-                if (element.type === 'productName') {
-                    const fixedSizeLabel = document.createElement('label');
-                    fixedSizeLabel.className = 'property-checkbox';
-                    const fixedSizeInput = document.createElement('input');
-                    fixedSizeInput.type = 'checkbox';
-                    fixedSizeInput.id = 'selected-element-fixed-size';
-                    fixedSizeInput.checked = Boolean(element.fixedSize);
-                    const fixedSizeText = document.createElement('span');
-                    fixedSizeText.textContent = 'Fit text to fixed box (shrink font to fit)';
-                    fixedSizeLabel.append(fixedSizeInput, fixedSizeText);
-                    fixedSizeInput.addEventListener('change', () => {
-                        element.fixedSize = fixedSizeInput.checked;
-                        renderCanvas();
-                    });
-                    properties.appendChild(fixedSizeLabel);
-                    const fixedSizeHint = document.createElement('p');
-                    fixedSizeHint.className = 'panel-hint';
-                    fixedSizeHint.style.margin = '5px 0 0';
-                    fixedSizeHint.textContent = 'The box stays fixed. When printing, the product name font automatically fits its content to this box.';
-                    properties.appendChild(fixedSizeHint);
                 }
 
                 if (textTypes.includes(element.type)) {
@@ -1284,7 +1282,10 @@
                 elements = layout.elements.map(element => ({
                     ...element,
                     ...(textTypes.includes(element.type) ? {
-                        verticalAlign: element.verticalAlign || 'top'
+                        verticalAlign: element.verticalAlign || 'top',
+                        fitText: Object.hasOwn(element, 'fitText') ?
+                            Boolean(element.fitText) :
+                            element.type === 'productName' ? Boolean(element.fixedSize) : true,
                     } : {}),
                 }));
                 const numericIds = elements.map(element => Number(element.id)).filter(Number.isInteger);
@@ -1448,7 +1449,7 @@
                     if (
                         element &&
                         textTypes.includes(element.type) &&
-                        (element.type !== 'productName' || element.fixedSize)
+                        element.fitText
                     ) {
                         fitTextToElement(node, element.fontSize, 'pt');
                     }
