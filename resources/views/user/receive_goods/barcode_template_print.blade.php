@@ -143,6 +143,7 @@
                                         'barcodeValue' => $product->bar_code,
                                         'date' => $printedAt->format('d/m/Y'),
                                         'time' => $printedAt->format('h:i A'),
+                                        'text' => ($dynamicText ?? false) ? ($product->unit ?? '') : $element['text'],
                                         default => $element['text'],
                                     };
                                     $fontSize = number_format((float) ($element['fontSize'] ?? 0), 2, '.', '');

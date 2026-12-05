@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\BarcodeLabelTemplate;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -84,5 +85,44 @@ class BarcodeLabelTemplateTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('data.layout.elements.1.fitText', false)
             ->assertJsonPath('data.layout.elements.2.fitText', true);
+    }
+
+    public function test_product_label_print_uses_the_returned_unit_for_custom_text(): void
+    {
+        Schema::create('branches', function (Blueprint $table): void {
+            $table->id();
+        });
+
+        $template = new BarcodeLabelTemplate([
+            'layout' => [
+                'height' => 42,
+                'elements' => [[
+                    'type' => 'text',
+                    'text' => 'Static template text',
+                    'x' => 5,
+                    'y' => 30,
+                    'width' => 90,
+                    'height' => 20,
+                    'fontSize' => 14,
+                    'align' => 'left',
+                    'fontWeight' => 400,
+                ]],
+            ],
+        ]);
+        $viewData = [
+            'product' => (object) ['supplier_name' => 'Product', 'bar_code' => 'P-123', 'unit' => 'pc'],
+            'quantity' => 1,
+            'template' => $template,
+            'barcodeHtml' => '',
+            'printedAt' => now(),
+            'autoPrint' => false,
+        ];
+
+        $dynamicPrint = view('user.receive_goods.barcode_template_print', $viewData + ['dynamicText' => true])->render();
+        $regularPrint = view('user.receive_goods.barcode_template_print', $viewData)->render();
+
+        $this->assertStringContainsString('>pc</span>', $dynamicPrint);
+        $this->assertStringNotContainsString('Static template text', $dynamicPrint);
+        $this->assertStringContainsString('>Static template text</span>', $regularPrint);
     }
 }
