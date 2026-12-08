@@ -36,7 +36,6 @@
         }
 
         .label-sheet {
-            --right-column-shift: calc(({{ $sheetWidth }} - {{ $gridWidth }}mm) / 2);
             display: grid;
             grid-template-columns: repeat({{ $columnsPerSheet }}, {{ $labelWidth }}mm);
             grid-template-rows: repeat({{ $rowsPerSheet }}, {{ $labelHeight }}mm);
