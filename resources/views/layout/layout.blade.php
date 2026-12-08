@@ -149,6 +149,18 @@
                 </div>
             </li>
 
+            <li class="sidebar_items" onclick="javascript:window.location.href='{{ route('barcode.product-labels') }}'">
+                @if (request()->routeIs('barcode.product-labels'))
+                    <div class=""
+                        style="height:40px;background-color: rgb(255, 255, 255);width: 5px;position: absolute;top: 4px;left: -10px;">
+                    </div>
+                @endif
+                <div class="sidebar_text">
+                    <i class='bx bx-printer' style="font-size: 2rem;margin: 10px 0 0 10px;"></i>
+                    <span>Print Label</span>
+                </div>
+            </li>
+
             @can('barcode-scan')
                 <li class="sidebar_items" onclick="javascript:window.location.href='/car_info'">
                     @if (request()->is('receive_goodss*') ||

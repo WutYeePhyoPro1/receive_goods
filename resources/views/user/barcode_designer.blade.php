@@ -468,6 +468,7 @@
                 <div class="template-library-actions">
                     <button class="template-library-button" type="button" id="load-shared-template">Load template</button>
                     <button class="template-library-button primary" type="button" id="save-shared-template">Save as new</button>
+                    <button class="template-library-button" type="button" id="rename-shared-template" disabled>Rename selected</button>
                     <button class="template-library-button" type="button" id="update-shared-template" disabled>Update selected</button>
                     <button class="template-library-button danger" type="button" id="delete-shared-template" disabled>Delete selected</button>
                 </div>
@@ -545,6 +546,7 @@
             const templateStatus = document.getElementById('template-status');
             const loadTemplateButton = document.getElementById('load-shared-template');
             const saveTemplateButton = document.getElementById('save-shared-template');
+            const renameTemplateButton = document.getElementById('rename-shared-template');
             const updateTemplateButton = document.getElementById('update-shared-template');
             const deleteTemplateButton = document.getElementById('delete-shared-template');
             const templatesUrl = templateLibrary.dataset.templatesUrl;
@@ -572,7 +574,7 @@
                     verticalAlign: 'top',
                     fontSize: 18,
                     fontWeight: 700,
-                    fixedSize: false,
+                    fitText: false,
                 },
                 barcode: {
                     text: '',
@@ -591,6 +593,7 @@
                     verticalAlign: 'top',
                     fontSize: 12,
                     fontWeight: 400,
+                    fitText: true,
                 },
                 date: {
                     text: '',
@@ -602,6 +605,7 @@
                     verticalAlign: 'top',
                     fontSize: 10,
                     fontWeight: 400,
+                    fitText: true,
                 },
                 time: {
                     text: '',
@@ -613,6 +617,7 @@
                     verticalAlign: 'top',
                     fontSize: 10,
                     fontWeight: 400,
+                    fitText: true,
                 },
                 text: {
                     text: 'Custom text',
@@ -624,6 +629,7 @@
                     verticalAlign: 'top',
                     fontSize: 14,
                     fontWeight: 400,
+                    fitText: true,
                 },
                 rectangle: {
                     text: '',
@@ -656,7 +662,7 @@
                     if (element && textTypes.includes(element.type)) {
                         node.style.fontSize = `${element.fontSize * (96 / 72) *
                             (canvas.clientHeight / (templateSize.height * 96 / 25.4))}px`;
-                        if (element.type !== 'productName' || element.fixedSize) {
+                        if (element.fitText) {
                             fitTextToElement(node, element.fontSize, 'px');
                         }
                     }
@@ -791,8 +797,7 @@
                         render();
                     });
                     canvas.appendChild(node);
-                    if (textTypes.includes(element.type) &&
-                        (element.type !== 'productName' || element.fixedSize)) {
+                    if (textTypes.includes(element.type) && element.fitText) {
                         fitTextToElement(node, element.fontSize, 'px');
                     }
                 });
@@ -845,6 +850,23 @@
                 type.style.fontSize = '14px';
                 properties.appendChild(type);
 
+                if (textTypes.includes(element.type)) {
+                    const fitTextLabel = document.createElement('label');
+                    fitTextLabel.className = 'property-checkbox';
+                    const fitTextInput = document.createElement('input');
+                    fitTextInput.type = 'checkbox';
+                    fitTextInput.id = 'selected-element-fit-text';
+                    fitTextInput.checked = Boolean(element.fitText);
+                    const fitTextText = document.createElement('span');
+                    fitTextText.textContent = 'Fit text to fixed box (shrink font to fit)';
+                    fitTextLabel.append(fitTextInput, fitTextText);
+                    fitTextInput.addEventListener('change', () => {
+                        element.fitText = fitTextInput.checked;
+                        renderCanvas();
+                    });
+                    properties.appendChild(fitTextLabel);
+                }
+
                 if (['productName', 'barcodeValue', 'text'].includes(element.type)) {
                     const textLabel = document.createElement('label');
                     textLabel.className = 'property-label';
@@ -871,28 +893,6 @@
                         'Outline marker. Use the width and height controls to resize it.' :
                         'This field displays the current local date or time.';
                     properties.appendChild(hint);
-                }
-
-                if (element.type === 'productName') {
-                    const fixedSizeLabel = document.createElement('label');
-                    fixedSizeLabel.className = 'property-checkbox';
-                    const fixedSizeInput = document.createElement('input');
-                    fixedSizeInput.type = 'checkbox';
-                    fixedSizeInput.id = 'selected-element-fixed-size';
-                    fixedSizeInput.checked = Boolean(element.fixedSize);
-                    const fixedSizeText = document.createElement('span');
-                    fixedSizeText.textContent = 'Fit text to fixed box (shrink font to fit)';
-                    fixedSizeLabel.append(fixedSizeInput, fixedSizeText);
-                    fixedSizeInput.addEventListener('change', () => {
-                        element.fixedSize = fixedSizeInput.checked;
-                        renderCanvas();
-                    });
-                    properties.appendChild(fixedSizeLabel);
-                    const fixedSizeHint = document.createElement('p');
-                    fixedSizeHint.className = 'panel-hint';
-                    fixedSizeHint.style.margin = '5px 0 0';
-                    fixedSizeHint.textContent = 'The box stays fixed. When printing, the product name font automatically fits its content to this box.';
-                    properties.appendChild(fixedSizeHint);
                 }
 
                 if (textTypes.includes(element.type)) {
@@ -1208,6 +1208,7 @@
             function updateTemplateButtonState() {
                 const selectedId = templateSelect.value;
                 loadTemplateButton.disabled = !selectedId;
+                renameTemplateButton.disabled = !selectedId;
                 deleteTemplateButton.disabled = !selectedId;
                 updateTemplateButton.disabled = !activeTemplateId || selectedId !== String(activeTemplateId);
             }
@@ -1284,7 +1285,10 @@
                 elements = layout.elements.map(element => ({
                     ...element,
                     ...(textTypes.includes(element.type) ? {
-                        verticalAlign: element.verticalAlign || 'top'
+                        verticalAlign: element.verticalAlign || 'top',
+                        fitText: Object.hasOwn(element, 'fitText') ?
+                            Boolean(element.fitText) :
+                            element.type === 'productName' ? Boolean(element.fixedSize) : true,
                     } : {}),
                 }));
                 const numericIds = elements.map(element => Number(element.id)).filter(Number.isInteger);
@@ -1340,6 +1344,36 @@
                     setTemplateStatus(error.message, 'error');
                 } finally {
                     saveTemplateButton.disabled = false;
+                }
+            });
+
+            renameTemplateButton.addEventListener('click', async () => {
+                if (!templateSelect.value) return;
+                const templateId = templateSelect.value;
+                const currentName = templateSelect.selectedOptions[0].textContent;
+                const name = window.prompt('Enter a new name for this shared template:', currentName);
+                if (name === null) return;
+                if (!name.trim()) {
+                    setTemplateStatus('Enter a template name before renaming.', 'error');
+                    return;
+                }
+
+                renameTemplateButton.disabled = true;
+                try {
+                    const template = await templateRequest(
+                        `${templatesUrl}/${encodeURIComponent(templateId)}`,
+                        {
+                            method: 'PATCH',
+                            body: JSON.stringify({ name: name.trim() }),
+                        }
+                    );
+                    if (await refreshTemplateList(template.id)) {
+                        setTemplateStatus(`Renamed template to "${template.name}".`, 'success');
+                    }
+                } catch (error) {
+                    setTemplateStatus(error.message, 'error');
+                } finally {
+                    updateTemplateButtonState();
                 }
             });
 
@@ -1448,7 +1482,7 @@
                     if (
                         element &&
                         textTypes.includes(element.type) &&
-                        (element.type !== 'productName' || element.fixedSize)
+                        element.fitText
                     ) {
                         fitTextToElement(node, element.fontSize, 'pt');
                     }

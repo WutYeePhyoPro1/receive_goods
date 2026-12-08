@@ -68,6 +68,24 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 
     // route::group(['controller'=>])
     route::get('/home', [authenticateController::class, 'home'])->name('home');
+    Route::view('/barcode-designer', 'user.barcode_designer')->name('barcode.designer');
+    Route::get('/barcode-templates', [BarcodeLabelTemplateController::class, 'index'])
+        ->name('barcode.templates.index');
+    Route::post('/barcode-templates', [BarcodeLabelTemplateController::class, 'store'])
+        ->name('barcode.templates.store');
+    Route::get('/barcode-templates/{barcodeTemplate}', [BarcodeLabelTemplateController::class, 'show'])
+        ->name('barcode.templates.show');
+    Route::put('/barcode-templates/{barcodeTemplate}', [BarcodeLabelTemplateController::class, 'update'])
+        ->name('barcode.templates.update');
+    Route::patch('/barcode-templates/{barcodeTemplate}', [BarcodeLabelTemplateController::class, 'rename'])
+        ->name('barcode.templates.rename');
+    Route::delete('/barcode-templates/{barcodeTemplate}', [BarcodeLabelTemplateController::class, 'destroy'])
+        ->name('barcode.templates.destroy');
+    Route::get('/barcode-labels', [BarcodeLabelTemplateController::class, 'productLabelSearch'])
+        ->name('barcode.product-labels');
+    Route::get('/barcode-labels/print', [BarcodeLabelTemplateController::class, 'printProductLabel'])
+        ->name('barcode.product-labels.print');
+    Route::get('/search_product',[BarcodeLabelTemplateController::class,'search_product'])->name('barcode.search_product');
 
     Route::group(['prefix' => '/unavailable_scanned_products', 'controller' => UnavailableScannedProductController::class, 'as' => 'unavailable_scanned_products.'], function () {
         Route::get('/', 'index')->name('get');
