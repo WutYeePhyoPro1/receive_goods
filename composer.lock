@@ -4029,16 +4029,16 @@
             "source": {
                 "type": "git",
                 "url": "git@github.com:WutYeePhyoPro1/ums-integration.git",
-                "reference": "654a47e81d9ce8d08af7687337cbfed95d843e07"
+                "reference": "66fcbf0fc25cefbb9f51fc736f5b579d37551e83"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WutYeePhyoPro1/ums-integration/zipball/654a47e81d9ce8d08af7687337cbfed95d843e07",
-                "reference": "654a47e81d9ce8d08af7687337cbfed95d843e07",
+                "url": "https://api.github.com/repos/WutYeePhyoPro1/ums-integration/zipball/66fcbf0fc25cefbb9f51fc736f5b579d37551e83",
+                "reference": "66fcbf0fc25cefbb9f51fc736f5b579d37551e83",
                 "shasum": ""
             },
             "require": {
-                "laravel/framework": "^8.75 || ^9.2 || ^10.0 || ^12.0",
+                "laravel/framework": "^8.75 || ^9.2 || ^10.0 || ^12.0 || ^13.0",
                 "php": "^8.1"
             },
             "default-branch": true,
@@ -4060,7 +4060,7 @@
                 "source": "https://github.com/WutYeePhyoPro1/ums-integration/tree/master",
                 "issues": "https://github.com/WutYeePhyoPro1/ums-integration/issues"
             },
-            "time": "2026-10-28T08:11:34+00:00"
+            "time": "2026-11-14T09:27:25+00:00"
         },
         {
             "name": "psr/clock",
@@ -10040,6 +10040,6 @@
     "platform": {
         "php": "^8.1|^8.2"
     },
-    "platform-dev": [],
-    "plugin-api-version": "2.3.0"
+    "platform-dev": {},
+    "plugin-api-version": "2.9.0"
 }

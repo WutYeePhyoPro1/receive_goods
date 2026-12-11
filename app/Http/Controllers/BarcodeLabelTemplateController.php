@@ -258,10 +258,12 @@ class BarcodeLabelTemplateController extends Controller
 
     private function findProductByCode(string $productCode): ?object
     {
-        $productData = DB::connection('read_master_product')->selectOne("SELECT bb.product_code AS product_code, bb.product_name1 AS product_name, ee.product_unit_code AS unit
-        FROM master_data.master_product bb   
-        LEFT JOIN master_data.master_product_unit ee ON bb.main_product_unit_id = ee.product_unit_id
-        WHERE bb.product_code=?
+        $productData = DB::connection('read_master_product')->selectOne("SELECT bc.barcode_code AS product_code, bc.barcode_bill_name AS product_name, ee.product_unit_code AS unit
+        FROM master_data.master_product bb
+        left join master_data.master_product_barcode bc on
+        bb.product_id=bc.product_id
+        LEFT JOIN master_data.master_product_unit ee ON bc.product_unit_id = ee.product_unit_id
+        WHERE bc.barcode_code=?
         AND bb.inactive = 'A'", [$productCode]);
 
         return $productData ?: null;
